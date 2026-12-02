@@ -1,0 +1,461 @@
+{
+ "_doc": "Shared by firmware (C++ via gen_vectors.py) and services/vision/tools/fake_uno.py. Each vector starts from a fresh device (pan 90, speed 120, verbose, no tilt unless tilt=true); setup lines run first with replies ignored, then 'line' is fed and its reply matched against 'reply' (null = no reply). 'effect' is checked immediately after, with no time elapsed: target (pan target), tilt_target, speed, gesture ('-'|'N'|'H'), quiet.",
+ "vectors": [
+  {
+   "name": "ping",
+   "line": "P",
+   "reply": "^OK P oculus-servo 1\\.0 tilt=0$"
+  },
+  {
+   "name": "ping tilt",
+   "line": "P",
+   "reply": "^OK P oculus-servo 1\\.0 tilt=1$",
+   "tilt": true
+  },
+  {
+   "name": "pan abs",
+   "line": "A97.5",
+   "reply": "^OK A 97\\.5$",
+   "effect": {
+    "target": 97.5
+   }
+  },
+  {
+   "name": "pan int",
+   "line": "A100",
+   "reply": "^OK A 100\\.0$",
+   "effect": {
+    "target": 100.0
+   }
+  },
+  {
+   "name": "pan plus sign",
+   "line": "A+45",
+   "reply": "^OK A 45\\.0$",
+   "effect": {
+    "target": 45.0
+   }
+  },
+  {
+   "name": "pan clamp high",
+   "line": "A175",
+   "reply": "^OK A 170\\.0 CLAMP$",
+   "effect": {
+    "target": 170.0
+   }
+  },
+  {
+   "name": "pan clamp negative",
+   "line": "A-5",
+   "reply": "^OK A 10\\.0 CLAMP$",
+   "effect": {
+    "target": 10.0
+   }
+  },
+  {
+   "name": "pan exact limit not clamp",
+   "line": "A170",
+   "reply": "^OK A 170\\.0$",
+   "effect": {
+    "target": 170.0
+   }
+  },
+  {
+   "name": "pan two decimals",
+   "line": "A97.55",
+   "reply": "^ERR PARSE$",
+   "effect": {
+    "target": 90.0
+   }
+  },
+  {
+   "name": "pan no number",
+   "line": "A",
+   "reply": "^ERR PARSE$"
+  },
+  {
+   "name": "pan garbage",
+   "line": "Aabc",
+   "reply": "^ERR PARSE$"
+  },
+  {
+   "name": "pan trailing dot",
+   "line": "A5.",
+   "reply": "^ERR PARSE$"
+  },
+  {
+   "name": "pan leading dot",
+   "line": "A.5",
+   "reply": "^ERR PARSE$"
+  },
+  {
+   "name": "pan two numbers",
+   "line": "A1 2",
+   "reply": "^ERR PARSE$"
+  },
+  {
+   "name": "pan too many digits",
+   "line": "A12345",
+   "reply": "^ERR PARSE$"
+  },
+  {
+   "name": "lowercase unknown",
+   "line": "a90",
+   "reply": "^ERR UNKNOWN$",
+   "effect": {
+    "target": 90.0
+   }
+  },
+  {
+   "name": "unknown letter",
+   "line": "Z",
+   "reply": "^ERR UNKNOWN$"
+  },
+  {
+   "name": "empty line",
+   "line": "",
+   "reply": null
+  },
+  {
+   "name": "whitespace only",
+   "line": "   ",
+   "reply": null
+  },
+  {
+   "name": "surrounding whitespace",
+   "line": "  A110  ",
+   "reply": "^OK A 110\\.0$",
+   "effect": {
+    "target": 110.0
+   }
+  },
+  {
+   "name": "crlf",
+   "line": "A110\r",
+   "reply": "^OK A 110\\.0$",
+   "effect": {
+    "target": 110.0
+   }
+  },
+  {
+   "name": "too long line",
+   "line": "A111111111111111111111111111111111111111",
+   "reply": "^ERR TOOLONG$",
+   "effect": {
+    "target": 90.0
+   }
+  },
+  {
+   "name": "tilt without tilt",
+   "line": "T80",
+   "reply": "^ERR NOTILT$"
+  },
+  {
+   "name": "tilt abs",
+   "line": "T80",
+   "reply": "^OK T 80\\.0$",
+   "tilt": true,
+   "effect": {
+    "tilt_target": 80.0
+   }
+  },
+  {
+   "name": "tilt clamp",
+   "line": "T10",
+   "reply": "^OK T 60\\.0 CLAMP$",
+   "tilt": true,
+   "effect": {
+    "tilt_target": 60.0
+   }
+  },
+  {
+   "name": "speed",
+   "line": "S200",
+   "reply": "^OK S 200$",
+   "effect": {
+    "speed": 200
+   }
+  },
+  {
+   "name": "speed max",
+   "line": "S360",
+   "reply": "^OK S 360$",
+   "effect": {
+    "speed": 360
+   }
+  },
+  {
+   "name": "speed zero",
+   "line": "S0",
+   "reply": "^ERR RANGE$",
+   "effect": {
+    "speed": 120
+   }
+  },
+  {
+   "name": "speed too high",
+   "line": "S361",
+   "reply": "^ERR RANGE$",
+   "effect": {
+    "speed": 120
+   }
+  },
+  {
+   "name": "speed fractional",
+   "line": "S1.5",
+   "reply": "^ERR PARSE$"
+  },
+  {
+   "name": "speed no number",
+   "line": "S",
+   "reply": "^ERR PARSE$"
+  },
+  {
+   "name": "center",
+   "line": "C",
+   "reply": "^OK C$",
+   "setup": [
+    "A150"
+   ],
+   "effect": {
+    "target": 90.0
+   }
+  },
+  {
+   "name": "center cancels gesture",
+   "line": "C",
+   "reply": "^OK C$",
+   "setup": [
+    "A150",
+    "H"
+   ],
+   "effect": {
+    "target": 90.0,
+    "gesture": "-"
+   }
+  },
+  {
+   "name": "center tilt",
+   "line": "C",
+   "reply": "^OK C$",
+   "setup": [
+    "A150",
+    "T70"
+   ],
+   "tilt": true,
+   "effect": {
+    "target": 90.0,
+    "tilt_target": 90.0
+   }
+  },
+  {
+   "name": "center trailing junk",
+   "line": "C5",
+   "reply": "^ERR PARSE$"
+  },
+  {
+   "name": "nod pan-only",
+   "line": "N",
+   "reply": "^OK N 500$",
+   "effect": {
+    "gesture": "N"
+   }
+  },
+  {
+   "name": "nod tilt",
+   "line": "N",
+   "reply": "^OK N 600$",
+   "tilt": true,
+   "effect": {
+    "gesture": "N"
+   }
+  },
+  {
+   "name": "shake",
+   "line": "H",
+   "reply": "^OK H 900$",
+   "effect": {
+    "gesture": "H"
+   }
+  },
+  {
+   "name": "look away default",
+   "line": "L",
+   "reply": "^OK L 10\\.0$",
+   "effect": {
+    "target": 10.0
+   }
+  },
+  {
+   "name": "look away deg",
+   "line": "L45",
+   "reply": "^OK L 45\\.0$",
+   "effect": {
+    "target": 45.0
+   }
+  },
+  {
+   "name": "look away cancels gesture",
+   "line": "L",
+   "reply": "^OK L 10\\.0$",
+   "setup": [
+    "H"
+   ],
+   "effect": {
+    "target": 10.0,
+    "gesture": "-"
+   }
+  },
+  {
+   "name": "look away tilt",
+   "line": "L",
+   "reply": "^OK L 10\\.0$",
+   "tilt": true,
+   "effect": {
+    "target": 10.0,
+    "tilt_target": 70.0
+   }
+  },
+  {
+   "name": "stop",
+   "line": "X",
+   "reply": "^OK X 90\\.0$",
+   "setup": [
+    "A150"
+   ],
+   "effect": {
+    "target": 90.0
+   }
+  },
+  {
+   "name": "stop cancels gesture",
+   "line": "X",
+   "reply": "^OK X 90\\.0$",
+   "setup": [
+    "H"
+   ],
+   "effect": {
+    "gesture": "-"
+   }
+  },
+  {
+   "name": "query idle",
+   "line": "Q",
+   "reply": "^OK Q pan=90\\.0 target=90\\.0 tilt=- speed=120 moving=0 gesture=-$"
+  },
+  {
+   "name": "query moving",
+   "line": "Q",
+   "reply": "^OK Q pan=90\\.0 target=150\\.0 tilt=- speed=120 moving=1 gesture=-$",
+   "setup": [
+    "A150"
+   ]
+  },
+  {
+   "name": "query gesture",
+   "line": "Q",
+   "reply": "^OK Q pan=90\\.0 target=102\\.0 tilt=- speed=120 moving=1 gesture=H$",
+   "setup": [
+    "H"
+   ]
+  },
+  {
+   "name": "query tilt",
+   "line": "Q",
+   "reply": "^OK Q pan=90\\.0 target=90\\.0 tilt=90\\.0 speed=120 moving=0 gesture=-$",
+   "tilt": true
+  },
+  {
+   "name": "verbose",
+   "line": "V1",
+   "reply": "^OK V 1$",
+   "effect": {
+    "quiet": false
+   }
+  },
+  {
+   "name": "quiet",
+   "line": "V0",
+   "reply": "^OK V 0$",
+   "effect": {
+    "quiet": true
+   }
+  },
+  {
+   "name": "quiet bad value",
+   "line": "V2",
+   "reply": "^ERR RANGE$"
+  },
+  {
+   "name": "quiet suppresses A",
+   "line": "A100",
+   "reply": null,
+   "setup": [
+    "V0"
+   ],
+   "effect": {
+    "target": 100.0,
+    "quiet": true
+   }
+  },
+  {
+   "name": "quiet suppresses T",
+   "line": "T80",
+   "reply": null,
+   "setup": [
+    "V0"
+   ],
+   "tilt": true,
+   "effect": {
+    "tilt_target": 80.0
+   }
+  },
+  {
+   "name": "quiet keeps errors",
+   "line": "A97.55",
+   "reply": "^ERR PARSE$",
+   "setup": [
+    "V0"
+   ]
+  },
+  {
+   "name": "quiet keeps other replies",
+   "line": "P",
+   "reply": "^OK P oculus-servo 1\\.0 tilt=0$",
+   "setup": [
+    "V0"
+   ]
+  },
+  {
+   "name": "new A overrides",
+   "line": "A60",
+   "reply": "^OK A 60\\.0$",
+   "setup": [
+    "A150"
+   ],
+   "effect": {
+    "target": 60.0
+   }
+  },
+  {
+   "name": "garbled line leaves state",
+   "line": "A100",
+   "reply": "^OK A 100\\.0$",
+   "setup": [
+    "A1@#!",
+    "%%%"
+   ],
+   "effect": {
+    "target": 100.0
+   }
+  },
+  {
+   "name": "32 chars exactly is accepted",
+   "line": "A95.5                           ",
+   "reply": "^OK A 95\\.5$",
+   "effect": {
+    "target": 95.5
+   }
+  }
+ ]
+}
