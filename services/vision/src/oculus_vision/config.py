@@ -47,6 +47,10 @@ class Settings(BaseSettings):
     break_min_s: float = 300.0
     session_gap_min: float = 30.0
 
+    # Vitals / stress (rPPG heart rate, blink, stress composite). VITALS=off keeps the no-op hook.
+    vitals: Literal["on", "off"] = "on"
+    stress_baseline_minutes: float = 10.0
+
     # Privacy / debug
     snapshot_enabled: bool = True
     save_frames: bool = False

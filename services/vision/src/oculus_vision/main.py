@@ -17,6 +17,7 @@ from .pipeline import Pipeline
 from .presence import PresenceTracker
 from .servo import NullServo, Servo
 from .tracking import TrackingConfig, TrackingController
+from .vitals_hook import RealVitalsHook, VitalsConfig
 
 log = logging.getLogger(__name__)
 
@@ -67,6 +68,13 @@ def build_components(settings: Settings) -> Components:
     pipeline = Pipeline(
         source, detector, controller, presence, save_frames_dir=Path(settings.debug_dir) if settings.save_frames else None
     )
+    if settings.vitals == "on":
+        pipeline.vitals_hook = RealVitalsHook(
+            locked=lambda: controller.locked,
+            servo_angle=lambda: controller.angle,
+            mode=lambda: "privacy" if pipeline.paused else pipeline.mode,
+            cfg=VitalsConfig(baseline_minutes=settings.stress_baseline_minutes),
+        )
     return Components(source, servo, pipeline)
 
 
