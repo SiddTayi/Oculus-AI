@@ -25,7 +25,7 @@ Last updated: 2026-12-01 (wave 1 + integration merged; Alexa skill created; next
 |---|---|---|---|
 | B-1 | ~~Friday repo unknown~~ **Resolved: it's https://github.com/sid-tayi-rp/Friday-Voice** (PRIVATE, on M2's account). Still open: decision D-1 below | WI-6, WI-12, WI-15 | M2 |
 | B-2 | ~~Existing sketch unknown~~ **Resolved: it's https://github.com/sid-tayi-rp/Follow-Cam** (PRIVATE, on M2's account). Still open: decision D-2 below | WI-7 | M2 |
-| B-3 | ~~Alexa skill not created~~ **Done**: skill "Friday" (invocation `friday`) exists; the Skill ID is in M1's local `services/alexa-bridge/.env`. Still to do: console Test tab + real Echo test (WI-10) | WI-10 | M1 |
+| B-3 | ~~Alexa skill not created~~ **Done**: skill "Friday" (invocation `friday`) exists; the Skill ID is in M1's local `services/alexa-bridge/.env`. First real console request found and fixed the cert-fetch bug (I-13). Still to do: a passing console Test tab + real Echo run (WI-10) | WI-10 | M1 |
 | B-4 | No LLM provider/key chosen (`LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL`) | real answers in WI-10, LLM phrasing in nudge | Sid: pick a provider; keys go in each machine's `.env` only |
 | B-5 | No Voice Monkey account/device id | WI-11 (proactive Echo speech) | Sid: voicemonkey.io (free: 200 announcements a month) |
 | B-6 | Webcam + servo + Uno live on the Arduino laptop (M2), so hardware work must happen there | WI-7, WI-9 | M2 |
@@ -53,6 +53,8 @@ Last updated: 2026-12-01 (wave 1 + integration merged; Alexa skill created; next
 | I-9 | low | Starlette TestClient deprecation warning (httpx); suggests httpx2. | all services' tests |
 | I-10 | med | The catch-all Alexa intent depends on Amazon's speech recognition; long or odd sentences can be misheard. Check Alexa app > Activity > Voice History. | alexa-bridge |
 | I-11 | low | The vision mock source's face sweeps the frame open-loop, so in mock mode the servo angle drifts to a limit. Documented. | vision/capture.py |
+| I-13 | ~~high~~ fixed | Real Alexa requests got a 500: ask-sdk's `RequestVerifier` downloads the signing cert with urllib, which fails `CERTIFICATE_VERIFY_FAILED` on python.org macOS Python (no CA bundle). Fixed in cef788d: the cert is fetched with httpx/certifi, and any verifier exception becomes a 400. | alexa-bridge/verify.py |
+| I-14 | med | Alexa answers without an LLM key are limited to the Status intent; every other question is echoed back. Blocked on B-4. | alexa-bridge |
 | I-12 | info | M1's shell prints a conda "ERROR REPORT" on every command (broken conda init in the shell rc). Harmless; fix `~/.zshrc` conda block. | M1 env only |
 
 ## 4. Work items (next waves)
