@@ -1,0 +1,7 @@
+{% if not nudges %}<p class="muted">No nudges recorded yet.</p>{% else %}
+<table><thead><tr><th>time</th><th>rule</th><th>text</th><th>status</th><th>response</th></tr></thead><tbody>
+{% for n in nudges %}
+<tr><td>{{ n.ts | local_time(tz) }}</td><td>{{ n.rule_id or "" }}</td><td>{{ n.text or "" }}</td>
+<td><span class="badge {{ 'on' if n.status == 'sent' else 'off' }}">{{ n.status or "?" }}{% if n.reason %}: {{ n.reason }}{% endif %}</span></td>
+<td>{{ n.response or "" }}</td></tr>
+{% endfor %}</tbody></table>{% endif %}

@@ -1,0 +1,4 @@
+{% for key, label in [("vision", "vision"), ("nudge", "nudge"), ("bridge", "alexa")] %}
+<span class="badge {{ 'on' if h[key].ok else 'off' }}">{{ label }} {{ 'online' if h[key].ok else 'offline' }}</span>
+{% endfor %}
+{% if serial is not none %}<span class="badge {{ 'on' if serial else 'off' }}">servo {{ 'connected' if serial else 'offline' }}</span>{% endif %}

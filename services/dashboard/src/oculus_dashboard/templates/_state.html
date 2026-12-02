@@ -1,0 +1,24 @@
+{% set stress = st.get("stress") or {} %}
+{% set vit = st.get("vitals") or {} %}
+{% set expr = st.get("expression") or {} %}
+{% set score = stress.get("score") %}
+<h2>Now {% if online %}<span class="badge on">live</span>{% else %}<span class="badge off">offline{% if since %} since {{ since }}{% endif %}</span>{% endif %}</h2>
+{% if online %}
+<div class="grid">
+  <div class="tile gauge {{ stress.get('level') or 'none' }}">
+    <div class="ring" style="--p: {{ (score or 0) | round | int }}"><b>{{ (score | round | int) if score is not none else "–" }}</b></div>
+    <div class="label">stress · {{ stress.get("level") or "unknown" }}</div>
+    {% if stress.get("drivers") %}<div class="muted small">{{ stress["drivers"] | join(", ") }}</div>{% endif %}
+  </div>
+  <div class="tile {{ '' if (vit.get('hr_confidence') or 0) >= 0.5 else 'dim' }}">
+    <b>{{ vit.get("heart_rate_bpm") | round | int if vit.get("heart_rate_bpm") is not none else "–" }}</b><span class="unit"> bpm</span>
+    <div class="label">heart rate</div></div>
+  <div class="tile"><b>{{ expr.get("dominant") or "–" }}</b><div class="label">expression</div></div>
+  <div class="tile"><b>{{ "present" if st.get("present") else "away" }}</b><div class="label">{{ st.get("faces", 0) }} face(s)</div></div>
+  <div class="tile"><b>{{ st.get("mode") or "–" }}</b><div class="label">mode</div></div>
+  <div class="tile"><b>{{ (st.get("session") or {}).get("minutes_since_break") | round | int if (st.get("session") or {}).get("minutes_since_break") is not none else "–" }}</b><span class="unit"> min</span>
+    <div class="label">since break</div></div>
+</div>
+{% else %}
+<p class="muted">Vision is not reachable. The timeline and nudge log below still work from stored data.</p>
+{% endif %}
