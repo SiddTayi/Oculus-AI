@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="card preview"><h2>Live</h2>
+  <img id="preview" src="/snapshot.jpg" alt="camera preview">
+</section>
+
+<section class="card" id="state" hx-get="/fragments/state" hx-trigger="load, every 1s" hx-swap="innerHTML"><h2>Now</h2><p class="muted">loading…</p></section>
+
+<section class="card wide"><h2>Stress timeline <input type="date" id="day" value="{{ today }}"></h2>
+  <div id="chart" data-day="{{ today }}"></div>
+  <p class="muted small"><span class="dot s"></span>stress <span class="dot h"></span>heart rate · shaded = away · dashed = nudge</p>
+</section>
+
+<section class="card" id="controls"><h2>Controls</h2>
+  <div class="row"><span class="label">Mode</span>
+    {% for m in ["normal", "focus", "privacy"] %}<button hx-post="/ctl/mode/{{ m }}" hx-target="#toast">{{ m }}</button>{% endfor %}
+  </div>
+  <div class="row"><span class="label">Servo</span>
+    <button hx-post="/ctl/servo/center" hx-target="#toast">center</button>
+    <button hx-post="/ctl/servo/look_away" hx-target="#toast">look away</button>
+  </div>
+  <div class="row"><span class="label">Snooze</span>
+    {% for m in [15, 30, 60, 120] %}<button hx-post="/ctl/snooze/{{ m }}" hx-target="#toast">{{ m }}m</button>{% endfor %}
+  </div>
+  <form class="row" hx-post="/ctl/announce" hx-target="#toast"><span class="label">Echo</span>
+    <input name="text" placeholder="test announcement" maxlength="200"><button>announce</button>
+  </form>
+  {# "Start Friday" intentionally hidden: no session-start contract yet (see spec 05, proposed change 7). #}
+  <div id="toast" aria-live="polite"></div>
+</section>
+
+<section class="card wide"><h2>Nudges</h2>
+  <div id="nudges" hx-get="/fragments/nudges" hx-trigger="load, every 10s" hx-swap="innerHTML"></div>
+</section>
+{% endblock %}

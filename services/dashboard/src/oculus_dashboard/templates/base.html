@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Oculus</title>
+  <link rel="stylesheet" href="/static/uPlot.min.css">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/htmx.min.js"></script>
+  <script src="/static/uPlot.iife.min.js"></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+<header><h1>Oculus</h1><div id="health" hx-get="/fragments/health" hx-trigger="load, every 5s" hx-swap="innerHTML"></div></header>
+<main>{% block body %}{% endblock %}</main>
+</body>
+</html>
