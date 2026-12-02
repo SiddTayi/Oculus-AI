@@ -8,12 +8,35 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+import logging
+
 import anyio
+import httpx
 from ask_sdk_webservice_support.verifier import RequestVerifier, VerificationException
 
 from .alexa import application_id
 
 MAX_SKEW_S = 150
+log = logging.getLogger("alexa_bridge")
+
+
+class _HttpxRequestVerifier(RequestVerifier):
+    """Amazon's verifier, but it fetches the signing cert chain with httpx (bundled certifi CAs).
+
+    The stock verifier uses urllib, which fails with CERTIFICATE_VERIFY_FAILED on python.org macOS builds
+    that ship without a system CA bundle.
+    """
+
+    def _load_cert_chain(self, cert_url):  # type: ignore[override]
+        if cert_url in self._cert_cache:
+            return self._cert_cache[cert_url]
+        try:
+            r = httpx.get(cert_url, timeout=3.0)
+            r.raise_for_status()
+        except httpx.HTTPError as e:
+            raise VerificationException("Unable to load certificate from URL", e) from e
+        self._cert_cache[cert_url] = r.content
+        return r.content
 
 
 class VerificationError(Exception):
@@ -24,7 +47,7 @@ class AlexaVerifier:
     def __init__(self, *, verify_signature: bool, skill_id: str):
         self.verify_signature = verify_signature
         self.skill_id = skill_id
-        self._rv = RequestVerifier()
+        self._rv = _HttpxRequestVerifier()
 
     async def verify(self, headers: dict[str, str], body: bytes, env: dict, now: datetime | None = None) -> None:
         if self.skill_id and application_id(env) != self.skill_id:
@@ -47,3 +70,6 @@ class AlexaVerifier:
                 await anyio.to_thread.run_sync(self._rv.verify, dict(headers), body.decode("utf-8"), None)  # type: ignore[arg-type]  # 3rd arg unused by RequestVerifier
             except VerificationException as e:
                 raise VerificationError(str(e)) from e
+            except Exception as e:  # never 500 on a verification problem; Alexa only needs a clean 400
+                log.exception("unexpected error while verifying Alexa signature")
+                raise VerificationError(f"verifier error: {type(e).__name__}") from e
