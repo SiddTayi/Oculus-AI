@@ -1,0 +1,100 @@
+# Oculus-AI: Project Status & Task Board
+
+> This is the single source of truth for what's done, what's broken, what's blocked, and what to do next.
+> AI assistants (Claude Code, Codex, Hermes): read AGENTS.md first, then this file, then pick a work item.
+> Update this file in the same PR as your work: move items, add issues you find.
+
+Last updated: 2026-12-01 (end of wave 1 + integration, main @ fcda70e)
+
+## 1. Snapshot: what works today (verified)
+
+| Area | State | Verified by |
+|---|---|---|
+| vision (8100) | Capture (webcam/file/mock), MediaPipe face + 52 blendshapes, expressions, pan tracking controller, presence/breaks, rPPG heart rate, blink/PERCLOS, stress score, `/state` `/snapshot.jpg` `/servo` `/mode` `/events` `/calibrate` `/stress/history` `/health` | 174 tests, mock-camera run |
+| servo firmware | Uno sketch, line protocol (A/T/S/C/N/H/L/X/P/Q/V), easing, watchdog, gestures, optional tilt; host driver `ServoLink` + `fake_uno.py` | 23 doctest cases (3038 asserts); compiles for Uno: 33% flash, 30% RAM; pty end-to-end with fake |
+| alexa-bridge (8200) | Alexa custom skill endpoint with signature/timestamp/skill-id verification, intents (Status/Look/catch-all Ask), 8 s budget + progressive response + late-answer announce, OpenAI-compatible LLM brain with snapshot for visual questions, Voice Monkey `/announce` with rate limit/quiet hours/dedupe, `/ask`, `/quota` | 31 tests; public round trip through a trycloudflare tunnel with simulated requests |
+| nudge (8300) | YAML rules (stress break, stand up, sleep, welcome back, second person [off]), governor (cooldown, rearm, quiet hours, focus, snooze, hourly cap, monthly Voice Monkey budget), SSE client, control API | 143 tests; starts with vision down |
+| dashboard (8400) | SQLite per-minute memory + retention, debrief, Contract 5 API, HTMX/uPlot UI (state cards, stress chart, nudge log, controls), LAN-only middleware | 65 tests; renders with every upstream offline |
+| end-to-end | `python3 scripts/dev.py` starts everything; `python3 scripts/smoke_test.py` passes 6/6 (bridge reads live vision state) | run on macOS |
+
+**Not verified on real hardware yet:** webcam tracking, servo motion, heart-rate accuracy, the real Echo, real LLM answers, real Voice Monkey announcements.
+
+## 2. Blockers (need a human / external input)
+
+| ID | Blocker | Unblocks | Who / where |
+|---|---|---|---|
+| B-1 | Friday repo (LiveKit voice agent) not shared yet | WI-6, WI-12, WI-15 | Sid: push Friday into `services/friday/` or share the repo URL |
+| B-2 | Existing face-follower Arduino sketch not shared | WI-7 | Arduino laptop (M2): copy the sketch to `firmware/legacy/` |
+| B-3 | Alexa skill not yet created in the developer console (needs Sid's Amazon login) | WI-10 | Any machine: steps in `services/alexa-bridge/README.md` §3 |
+| B-4 | No LLM provider/key chosen (`LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL`) | real answers in WI-10, LLM phrasing in nudge | Sid: pick a provider; keys go in each machine's `.env` only |
+| B-5 | No Voice Monkey account/device id | WI-11 (proactive Echo speech) | Sid: voicemonkey.io (free: 200 announcements a month) |
+| B-6 | Webcam + servo + Uno live on the Arduino laptop (M2), so hardware work must happen there | WI-7, WI-9 | M2 |
+| B-7 | Legion Y7000P specs unknown (year, GPU, OS) | WI-13 | Sid |
+
+## 3. Known issues / tech debt
+
+| ID | Sev | Issue | Where |
+|---|---|---|---|
+| I-1 | low | Right after a face appears, `/state` can show `present=true, faces=0`, because the face count is debounced (0.5 s hold) and presence isn't. Cosmetic. | vision/presence.py |
+| I-2 | med | rPPG skin ROI landmark indices were never checked against a real face. Check them first in WI-9. | vision/vitals/roi.py |
+| I-3 | med | Yaw is estimated from the nose position between landmarks 234 and 454, and the pitch part of head_motion is approximated from face-centre height. Rough; tune on a real face. | vision/vitals_hook.py |
+| I-4 | low | `/stress/history` is in memory only and lost on restart. Should read from the dashboard memory DB. | vision |
+| I-5 | low | `/calibrate` replaces the StressModel object (there's no reset method), so samples are lost. | vision/vitals |
+| I-6 | low | `ServoLink.nod()/shake()` return a duration (float), but the `Servo` Protocol says `None`. Harmless; align the Protocol. | vision/servo.py |
+| I-7 | low | `dev.py --tunnel` is untested (the agent shell didn't see cloudflared on PATH; it's installed via Homebrew on M1). | scripts/dev.py |
+| I-8 | med | trycloudflare URLs change on every run, so the Alexa console endpoint must be re-pasted. Fix: a named Cloudflare tunnel on your own domain (WI-13). | deploy |
+| I-9 | low | Starlette TestClient deprecation warning (httpx); suggests httpx2. | all services' tests |
+| I-10 | med | The catch-all Alexa intent depends on Amazon's speech recognition; long or odd sentences can be misheard. Check Alexa app > Activity > Voice History. | alexa-bridge |
+| I-11 | low | The vision mock source's face sweeps the frame open-loop, so in mock mode the servo angle drifts to a limit. Documented. | vision/capture.py |
+| I-12 | info | M1's shell prints a conda "ERROR REPORT" on every command (broken conda init in the shell rc). Harmless; fix `~/.zshrc` conda block. | M1 env only |
+
+## 4. Work items (next waves)
+
+Status: `todo` / `blocked` / `in-progress (who, branch)` / `review` / `done`.
+Machines: **M1** = MacBook (SiddTayi, architect/dev), **M2** = Arduino laptop (second GitHub account; webcam + servo + Uno attached), **M3** = Lenovo Legion (deploy target).
+
+### Wave 2: get it working on the real hardware and the Echo
+- **WI-7 Reconcile firmware with the existing sketch + flash** [blocked: B-2] [M2]
+  Compare the legacy sketch in `firmware/legacy/` with `firmware/servo_uno`. Keep the new protocol, and port over any pin, servo range or mechanical quirk from the old one. Flash it, then run the hardware checklist (spec 02, SRV-38 and AC-5).
+  Done when: `ServoLink` drives the real servo through `python3 scripts/dev.py --camera 0 --servo serial`, the watchdog holds position, and nod/shake/look_away work.
+- **WI-9 Real-camera tuning** [todo] [M2]
+  Tune `TRACK_KP`, deadband, rate limit and FOV until tracking is smooth with no oscillation. Verify the ROI indices (I-2) with a debug overlay (`--preview`). Compare rPPG against a smartwatch: target ±5 bpm in good light. Sanity-check the expression and stress drivers. Record the numbers in `docs/tuning.md`.
+  Done when: tracking is smooth at 20+ fps, and HR is within ±5 bpm over 3 sessions.
+- **WI-10 Alexa live** [blocked: B-3, B-4] [M1 or any]
+  Create the skill. Run `dev.py --tunnel` and point the endpoint at it. Test in the console Test tab, then on the Echo: "Alexa, ask Friday how stressed am I" / "what am I holding".
+  Measure latency per intent from the logs. Pick the default fast vision model for the chosen provider and document it in `.env.example`.
+  Done when: all 4 Tier-1 questions work on the Echo in under 8 s.
+- **WI-11 Proactive announcements live** [blocked: B-5]
+  Connect Voice Monkey and confirm nudge → bridge → Echo end to end. Tune the rule thresholds after a day of real data.
+
+### Wave 3: Friday + presence
+- **WI-6 Friday integration** [blocked: B-1]
+  Bring Friday into `services/friday/` and reconcile it with spec 03 (`[RECONCILE]` markers). Add the vision tools: get_user_state, describe_scene, move_camera/nod/shake, announce_on_echo, set_mode.
+- **WI-15 Vision publishes its camera to LiveKit** [blocked: B-1 decision]
+  Participant `vision-cam`, track `camera` (spec 03 contract). Privacy mode pauses it.
+- **WI-12 Friday session control** [after WI-6]
+  `POST /friday/start|stop` on alexa-bridge, an Alexa trigger ("Alexa, turn on Friday" via Voice Monkey routine trigger), and the dashboard button. Local room client: mic in, Echo as Bluetooth speaker out.
+
+### Wave 4: deploy to the Legion
+- **WI-13 Legion appliance** [blocked: B-7] [M3]
+  - Base system: Ubuntu Server 24.04 + NVIDIA driver, uv, systemd units per service (or one `oculus.target`).
+  - Hardware access: udev rules for `/dev/ttyACM*` and the camera.
+  - Laptop-as-server settings: ignore lid close, `ideapad_laptop conservation_mode=1`, BIOS power-on after AC loss.
+  - Networking: a named Cloudflare tunnel on your own domain (fixes I-8), and the dashboard on Tailscale only.
+  - Done when: it survives a reboot with everything back up and the Echo still answering.
+
+### Small fixes (good first tasks, any machine)
+- **WI-14**: fix I-1, I-5, I-6 and I-9; move `/stress/history` to the dashboard memory API (I-4).
+
+## 5. How to pick up work (for humans and AI assistants)
+1. `git pull` on main. Read AGENTS.md, this file, then the spec for your item (`docs/specs/`).
+2. Pick a `todo` item that isn't blocked and fits your machine. Mark it `in-progress (<you>, <branch>)` in this file in your first commit.
+3. Branch `wi-<n>-<slug>` (e.g. `wi-9-camera-tuning`), do the work, and keep the tests passing.
+4. Push the branch and open a PR into main. Update this file (status, new issues). The reviewer merges.
+
+## 6. Decision log
+- Echo integration is a custom skill (self-hosted endpoint) + Voice Monkey announcements + the Echo as a Bluetooth speaker for Friday. The Echo's wake word and mic can't be replaced.
+- Local-first: frames never leave the machine except a single snapshot for visual LLM questions.
+- One camera owner (vision). Everything else uses its HTTP/SSE/LiveKit contracts (docs/specs/00-overview.md).
+- Develop on macOS, deploy on the Legion (Ubuntu). No OS-specific paths anywhere.
+- Opus plans, scopes and reviews; Sonnet implements, one branch per work item.

@@ -1,5 +1,7 @@
 # Oculus-AI
 
+> **Start here:** [docs/STATUS.md](docs/STATUS.md) (status, blockers, work items) · [docs/SETUP.md](docs/SETUP.md) (multi-machine setup) · [AGENTS.md](AGENTS.md) (rules for humans + AI assistants)
+
 Oculus-AI gives an Amazon Echo AI and eyes. A webcam on a small pan servo follows you around the desk. Local vision
 reads your face to estimate expression, heart rate, blinking and a stress score. An Alexa skill lets you ask the Echo
 "how stressed am I?" or "what am I holding?", and a nudge engine makes the Echo speak up when you've been tense or
