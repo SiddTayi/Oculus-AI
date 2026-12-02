@@ -34,6 +34,7 @@ Last updated: 2026-12-02 (WI-16 merged; wave 5 planned: phone control, n8n, ligh
 | B-9 | Smart-light brand/model unknown (Hue, Wiz, Tuya, Kasa, ...). Decides whether n8n calls a local light API or goes through a Voice Monkey / Alexa routine | WI-19, WI-20 | Sid |
 | B-10 | Does the fan have an IR remote? (the Uno can learn it, see WI-23). If not, a smart plug is the safe route (no DIY mains wiring) | WI-23 | Sid |
 | B-11 | Phone is iPhone or Android? (affects Tailscale and voice options) | WI-18 | Sid |
+| B-12 | Spotify Premium? (playback control through the API needs it) | WI-28 | Sid |
 
 ### Open decisions (owner: Sid)
 | ID | Decision | Recommendation |
@@ -133,7 +134,18 @@ Hardware reality: one pan servo, a 10+ year old Microsoft LifeCam, an Arduino Un
   `/mode privacy` on a schedule (for example 23:00-07:00) plus a manual override from the phone and a visible indicator. A physical lens cover is recommended.
 - **WI-25 Security alerts for your own room** [after WI-18, WI-19]
   If vision sees a person while you are away (phone-location routine, or you set away mode from Telegram): lights on plus a snapshot to Telegram. Not a real CCTV (indoor only, one axis, weak in low light).
-- **WI-26 Extras backlog** (pick later): anti-snooze morning briefing, "where did I leave my keys" (periodic sweep + vision model log), gesture control, mood/stress journal to Notion or Obsidian, day timelapse, outfit check, posture and phone-distraction coach, desk-companion idle behaviours.
+- **WI-27 Music-reactive pulse lighting** [after WI-20] [any]
+  A `light mode` setting decides what drives the lights: `stress`, `workout`, `music`, `idle`. Music mode: the laptop listens (mic or system-audio loopback), finds beat/BPM/energy with an FFT, and pulses the lights. Smart bulbs lag 100-300 ms and take only a few updates a second, so this means pulses and colour washes, not tight beat-for-beat flashing.
+  Stage 1 ($0): the existing smart lights, driven by the laptop mic. Proves the idea.
+  Stage 2 (optional, about $45): ESP32 + WLED + 5 m WS2812B strip + 5V 10A supply + level shifter, capacitor, fuse, connectors, and an INMP441 I2S mic (the strip can then react to music on its own). Gives real beat sync, no lag. The same strip can show stress, workout reps and "Friday is listening". WLED has a JSON API, so n8n and Friday can control it. Wiring notes: 74AHCT125 level shifter, 330-470 ohm resistor on the data line, 1000 uF capacitor across the power, inline fuse, reputable 5V supply (low voltage only, no mains wiring).
+  Done when: "Friday, music mode" (voice or Telegram) makes the lights pulse to what the room is playing, and any other mode takes over cleanly.
+- **WI-28 Emotion-aware music** [after WI-20, needs Spotify Premium for playback control (B-12)] [any]
+  Stress high -> calm playlist; focus mode -> instrumental; workout mode -> high tempo. Start with fixed rules through n8n. Later, a bandit learns which playlist actually lowers stress (WI-30).
+- **WI-29 Digital Trainer in vision (workout mode)** [todo] [M2]
+  The Digital Trainer v1 (`~/Desktop/side-projs/MyIdeas/Digital-Trainer`, local-only, no remote yet: squat, curl, push-up; MediaPipe pose; state-machine rep counting; 14 tests passing) becomes a workout mode of the vision service, reading the same frames so there is still one camera owner, and the servo can follow you during sets. Emits rep/set events (webhook to n8n, SSE). Friday coaches by voice, lights pulse on each rep (rep events arrive every few seconds, so bulb latency does not matter; this is the best light use for slow bulbs), and a summary goes to Telegram/Obsidian. Port the code into this repo as a module (it is your own code, so no licence issue) and keep its tests. Limits: one 2D camera cannot judge knee valgus or spinal rounding; the old LifeCam will miss fast reps; the camera must see the whole body from the side; feedback only, not medical advice.
+- **WI-30 Nudges that learn (contextual bandit)** [todo; start logging now] [any]
+  Today's nudge rules are fixed thresholds. Log every nudge (type, light scene, silent pulse, Echo line, Telegram message), the context (stress, hour, activity) and the outcome (stress 15 min later, dismissed/snoozed) into the dashboard DB from the start, so there is data later. Then a contextual bandit picks the action. Needs 1-2 weeks of data before it means anything. Ties into AI-RL and gives a "random vs learned nudges" chart.
+- **WI-26 Extras backlog** (pick later): anti-snooze morning briefing, "where did I leave my keys" (periodic sweep + vision model log), gesture control, mood/stress journal to Notion or Obsidian, day timelapse, outfit check, posture and phone-distraction coach, desk-companion idle behaviours. More ideas: look-to-talk Friday with no wake word (LiveKit side, mic + Echo over Bluetooth); mock interview / presentation coach (eye contact, expression, stress, filler words, pace, scorecard); read my notes (OCR a whiteboard or page into Obsidian/Notion); focus sessions with a score and streaks; weekly quantified-self report (stress, HR, desk hours, calendar, commits) into Obsidian; a little LED-matrix/OLED face for Friday on the Uno; a physical control panel (privacy/focus/lights buttons, dimming knob); an LDR light sensor; lights as an ambient display (stress drift, message pulse, weather colour); a watchdog that sends Telegram alerts and auto-restarts services (important once it runs 24/7); a private local-AI mode on the Legion (Ollama + Whisper) so no snapshot leaves the house.
 
 Resume checklist for M2 and M3 (do in this order):
 1. `git pull` main, read this file and `docs/integrations/friday.md`.
@@ -168,4 +180,5 @@ Repos side by side on M2:
 - Develop on macOS, deploy on the Legion (Ubuntu). No OS-specific paths anywhere.
 - Opus plans, scopes and reviews; Sonnet implements, one branch per work item.
 - 2026-12-02: phone control = Alexa app (works through the existing skill) + Telegram via n8n. Real voice from the phone later over Tailscale to Friday's web page. n8n lives on the Legion. Public address starts with Tailscale Funnel (D-4); M1 cannot reach Tailscale (B-8), so tunnel and camera run only on M2/M3 (I-16).
+- 2026-12-02: PS5 screen sync (HDMI splitter + capture card + HyperHDR, about $100-155) is OUT of scope for now. Lighting scope is music-reactive pulses first ($0 with the existing lights, optional $45 WLED strip), plus stress, workout and nudge lighting. Revisit only if wanted later.
 - 2026-12-02: bedroom constraints: no night-vision features (old LifeCam), privacy mode must be one tap away, no DIY mains wiring.
