@@ -4,7 +4,7 @@
 > AI assistants (Claude Code, Codex, Hermes): read AGENTS.md first, then this file, then pick a work item.
 > Update this file in the same PR as your work: move items, add issues you find.
 
-Last updated: 2026-12-01 (wave 1 + integration merged; Alexa skill created; next dev moves to M2)
+Last updated: 2026-12-01 (WI-16: the Alexa skill answers as Friday, with the local brain as fallback)
 
 ## 1. Snapshot: what works today (verified)
 
@@ -12,7 +12,7 @@ Last updated: 2026-12-01 (wave 1 + integration merged; Alexa skill created; next
 |---|---|---|
 | vision (8100) | Capture (webcam/file/mock), MediaPipe face + 52 blendshapes, expressions, pan tracking controller, presence/breaks, rPPG heart rate, blink/PERCLOS, stress score, `/state` `/snapshot.jpg` `/servo` `/mode` `/events` `/calibrate` `/stress/history` `/health` | 174 tests, mock-camera run |
 | servo firmware | Uno sketch, line protocol (A/T/S/C/N/H/L/X/P/Q/V), easing, watchdog, gestures, optional tilt; host driver `ServoLink` + `fake_uno.py` | 23 doctest cases (3038 asserts); compiles for Uno: 33% flash, 30% RAM; pty end-to-end with fake |
-| alexa-bridge (8200) | Alexa custom skill endpoint with signature/timestamp/skill-id verification, intents (Status/Look/catch-all Ask), 8 s budget + progressive response + late-answer announce, OpenAI-compatible LLM brain with snapshot for visual questions, Voice Monkey `/announce` with rate limit/quiet hours/dedupe, `/ask`, `/quota` | 31 tests; public round trip through a trycloudflare tunnel with simulated requests |
+| alexa-bridge (8200) | Alexa custom skill endpoint with signature/timestamp/skill-id verification, intents (Status/Look/catch-all Ask), 8 s budget + progressive response + late-answer announce, OpenAI-compatible LLM brain with snapshot for visual questions, Voice Monkey `/announce` with rate limit/quiet hours/dedupe, `/ask`, `/quota`; **answers as Friday** (Friday `/v1/chat`, one session per Alexa session, local brain fallback) | 47 tests; public round trip through a trycloudflare tunnel with simulated requests; multi-turn simulated Alexa session against the live local Friday (0.7-2.7 s per turn) |
 | nudge (8300) | YAML rules (stress break, stand up, sleep, welcome back, second person [off]), governor (cooldown, rearm, quiet hours, focus, snooze, hourly cap, monthly Voice Monkey budget), SSE client, control API | 143 tests; starts with vision down |
 | dashboard (8400) | SQLite per-minute memory + retention, debrief, Contract 5 API, HTMX/uPlot UI (state cards, stress chart, nudge log, controls), LAN-only middleware | 65 tests; renders with every upstream offline |
 | end-to-end | `python3 scripts/dev.py` starts everything; `python3 scripts/smoke_test.py` passes 6/6 (bridge reads live vision state) | run on macOS |
@@ -53,8 +53,9 @@ Last updated: 2026-12-01 (wave 1 + integration merged; Alexa skill created; next
 | I-9 | low | Starlette TestClient deprecation warning (httpx); suggests httpx2. | all services' tests |
 | I-10 | med | The catch-all Alexa intent depends on Amazon's speech recognition; long or odd sentences can be misheard. Check Alexa app > Activity > Voice History. | alexa-bridge |
 | I-11 | low | The vision mock source's face sweeps the frame open-loop, so in mock mode the servo angle drifts to a limit. Documented. | vision/capture.py |
-| I-13 | ~~high~~ fixed | Real Alexa requests got a 500: ask-sdk's `RequestVerifier` downloads the signing cert with urllib, which fails `CERTIFICATE_VERIFY_FAILED` on python.org macOS Python (no CA bundle). Fixed in cef788d: the cert is fetched with httpx/certifi, and any verifier exception becomes a 400. | alexa-bridge/verify.py |
-| I-14 | med | Alexa answers without an LLM key are limited to the Status intent; every other question is echoed back. Blocked on B-4. | alexa-bridge |
+| I-13 | med | Friday's control plane defaults to port 8100, the same as Oculus vision. Run Friday with `PORT=8110` (docs/integrations/friday.md). | deploy / Friday-Voice |
+| I-14 | low | Friday's chat API is text-only, so visual Alexa questions bypass Friday's persona (local brain + snapshot). | alexa-bridge / Friday-Voice |
+| I-15 | low | On M1, Friday's `get_weather` tool fails with an SSL "self-signed certificate in chain" error (corporate proxy). Not an Oculus bug; Friday answers honestly that it can't check. | Friday-Voice env |
 | I-12 | info | M1's shell prints a conda "ERROR REPORT" on every command (broken conda init in the shell rc). Harmless; fix `~/.zshrc` conda block. | M1 env only |
 
 ## 4. Work items (next waves)
@@ -85,8 +86,10 @@ Machines: **M1** = MacBook (SiddTayi, architect/dev), **M2** = Arduino laptop (s
   - Done when: in a LiveKit session, Friday correctly answers "how stressed do I look?" from live vision, and nods the servo on request.
 - **WI-15 Vision publishes its camera to LiveKit** [blocked: B-1 decision]
   Participant `vision-cam`, track `camera` (spec 03 contract). Privacy mode pauses it.
-- **WI-16 Alexa skill speaks as Friday** [after WI-6]
-  Bridge `/ask` optionally forwards to a small HTTP endpoint exposed by Friday-Voice (same persona and memory). It must still answer within the 8 s budget, so keep the current LLM brain as the fallback.
+- **WI-16 Alexa skill speaks as Friday** [review (M1, `wi-16-alexa-speaks-as-friday`)]
+  Done without waiting for WI-6: Friday-Voice already exposes `POST /v1/chat` (same persona, tools and call log), so no Friday change was needed.
+  The bridge routes AskIntent/`/ask` to Friday (`FRIDAY_URL`/`FRIDAY_API_KEY`/`FRIDAY_ASSISTANT_ID`/`FRIDAY_TIMEOUT_S`) with a one-line vision context, one Friday session per Alexa session (closed on goodbye or session end), and a wake-word filter. StatusIntent stays local; visual questions with a frame use the local brain; any Friday failure falls back to the local brain inside the 8 s budget. See `docs/integrations/friday.md`.
+  Still to do on the real Echo (with WI-10): "Alexa, ask Friday ..." through the tunnel with Friday on :8110.
 - **WI-12 Friday session control** [after WI-6]
   `POST /friday/start|stop` on alexa-bridge, an Alexa trigger ("Alexa, turn on Friday" via Voice Monkey routine trigger), and the dashboard button. Local room client: mic in, Echo as Bluetooth speaker out.
 

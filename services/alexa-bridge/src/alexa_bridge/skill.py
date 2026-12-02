@@ -10,6 +10,7 @@ import httpx
 from . import alexa
 from .announce import Announcer
 from .brain import Brain, needs_image
+from .friday import FridayClient
 from .progressive import send_progressive
 from .status import describe_status
 from .vision import VisionClient
@@ -29,7 +30,44 @@ class Deps:
     answer_budget_s: float = 6.5
     progressive_after_s: float = 1.2
     keep_session_open: bool = True
+    friday: FridayClient | None = None  # WI-16: answer as Friday when configured; local brain is the fallback
     background: set = field(default_factory=set)
+
+
+@dataclass
+class Answer:
+    text: str
+    source: str  # "friday" | "brain"
+    friday_session: str | None = None
+    ended: bool = False  # Friday decided the conversation is over (it called end_call)
+
+
+async def answer_question(
+    deps: Deps,
+    question: str,
+    state: dict | None,
+    image: bytes | None,
+    history: list[dict] | None = None,
+    friday_session: str | None = None,
+) -> Answer:
+    """Route one question: Friday for conversation, the local vision brain for anything that needs the camera
+    frame (Friday's chat API is text-only) or whenever Friday is unconfigured, down, slow or erroring."""
+    if image is None and deps.friday is not None and deps.friday.configured:
+        reply = await deps.friday.chat(question, state, friday_session)
+        if reply is not None:
+            return Answer(reply.text, "friday", reply.session_id, reply.ended)
+    text = await deps.brain.answer(question, state, image, history)
+    return Answer(text, "brain", friday_session)
+
+
+def _end_friday(deps: Deps, attrs: dict) -> None:
+    """Close the Friday chat session tied to this Alexa session (best effort, in the background)."""
+    sid = attrs.get("friday_session")
+    if not (sid and deps.friday is not None):
+        return
+    t = asyncio.create_task(deps.friday.end(sid))
+    deps.background.add(t)
+    t.add_done_callback(deps.background.discard)
 
 
 def _reply(deps: Deps, text: str, attrs: dict) -> dict:
@@ -51,12 +89,14 @@ async def handle(env: dict, deps: Deps) -> dict:
     if rtype == "LaunchRequest":
         return alexa.speak("Friday here. What do you need?", reprompt="I'm listening.", attributes=attrs)
     if rtype == "SessionEndedRequest":
+        _end_friday(deps, attrs)
         return alexa.empty()
     if rtype != "IntentRequest":
         return alexa.empty()
 
     name = alexa.intent_name(env)
     if name in ("AMAZON.StopIntent", "AMAZON.CancelIntent", "AMAZON.NavigateHomeIntent"):
+        _end_friday(deps, attrs)
         return alexa.speak("Later.", end_session=True)
     if name == "AMAZON.HelpIntent":
         return alexa.speak(
@@ -75,6 +115,7 @@ async def handle(env: dict, deps: Deps) -> dict:
         if not q:
             return alexa.speak("Sorry, I didn't catch that. Say it again?", reprompt=REPROMPT, attributes=attrs)
         if q.lower().strip(" .!?") in GOODBYES:
+            _end_friday(deps, attrs)
             return alexa.speak("Later.", end_session=True)
         return await _ask_brain(env, deps, q, attrs)
     # AMAZON.FallbackIntent and anything unknown
@@ -85,15 +126,15 @@ async def _ask_brain(env: dict, deps: Deps, question: str, attrs: dict, force_im
     loop = asyncio.get_running_loop()
     t0 = loop.time()
 
-    async def think() -> str:
+    async def think() -> Answer:
         want_image = force_image or needs_image(question)
         state, image = await asyncio.gather(
             deps.vision.state(),
             deps.vision.snapshot() if want_image else asyncio.sleep(0, result=None),
         )
         if want_image and image is None and force_image:
-            return "My camera isn't giving me a picture right now, so I can't see."
-        return await deps.brain.answer(question, state, image, attrs.get("history"))
+            return Answer("My camera isn't giving me a picture right now, so I can't see.", "brain", attrs.get("friday_session"))
+        return await answer_question(deps, question, state, image, attrs.get("history"), attrs.get("friday_session"))
 
     task = asyncio.create_task(think())
     done, _ = await asyncio.wait({task}, timeout=deps.progressive_after_s)
@@ -104,12 +145,18 @@ async def _ask_brain(env: dict, deps: Deps, question: str, attrs: dict, force_im
 
     if task in done:
         try:
-            answer = task.result()
+            ans = task.result()
         except Exception:
             log.exception("brain failed")
             return _reply(deps, "Sorry, my brain glitched. Try again in a second.", attrs)
-        log.info("answered in %.2fs", loop.time() - t0)
-        return _reply(deps, answer, _remember(attrs, question, answer))
+        log.info("answered by %s in %.2fs", ans.source, loop.time() - t0)
+        new_attrs = _remember(attrs, question, ans.text)
+        if ans.friday_session:
+            new_attrs["friday_session"] = ans.friday_session
+        if ans.ended:
+            new_attrs.pop("friday_session", None)  # Friday already closed its side
+            return alexa.speak(ans.text, end_session=True, attributes=new_attrs)
+        return _reply(deps, ans.text, new_attrs)
 
     # Over budget. If we can announce, finish in the background and speak it later.
     if deps.announcer.configured:
@@ -122,8 +169,8 @@ async def _ask_brain(env: dict, deps: Deps, question: str, attrs: dict, force_im
 def _finish_later(task: asyncio.Task, deps: Deps) -> None:
     async def runner():
         try:
-            answer = await asyncio.wait_for(task, timeout=30)
-            ok, why = await deps.announcer.announce(answer, priority="high")
+            ans = await asyncio.wait_for(task, timeout=30)
+            ok, why = await deps.announcer.announce(ans.text, priority="high", source=ans.source)
             log.info("late answer announced=%s (%s)", ok, why)
         except Exception:
             log.exception("late answer failed")

@@ -27,6 +27,13 @@ class Settings(BaseSettings):
     answer_budget_s: float = 6.5
     progressive_after_s: float = 1.2
 
+    # Friday (Friday-Voice / CallAssistant text chat API, WI-16). Empty FRIDAY_URL = disabled, local brain only.
+    # Friday's own default port (8100) clashes with Oculus vision, so run Friday with PORT=8110.
+    friday_url: str = ""
+    friday_api_key: str = ""  # one of Friday's VP_API_KEYS (its default dev key is "dev-local-key")
+    friday_assistant_id: str = "asst_friday"
+    friday_timeout_s: float = 4.0  # leaves room for the local-brain fallback inside answer_budget_s
+
     # Voice Monkey (Echo announcements, Contract 3)
     voicemonkey_token: str = ""
     voicemonkey_device: str = ""
