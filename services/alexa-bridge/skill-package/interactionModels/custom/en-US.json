@@ -1,0 +1,220 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "friday",
+      "intents": [
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": [
+            "goodbye",
+            "bye",
+            "that's all"
+          ]
+        },
+        {
+          "name": "AMAZON.NavigateHomeIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        },
+        {
+          "name": "StatusIntent",
+          "slots": [],
+          "samples": [
+            "how stressed am i",
+            "am i stressed",
+            "how am i doing",
+            "what's my stress level",
+            "what is my stress level",
+            "what's my heart rate",
+            "what is my heart rate",
+            "how tense am i",
+            "check on me",
+            "how's my mood",
+            "what's my mood",
+            "give me a status report",
+            "status report",
+            "how are my vitals"
+          ]
+        },
+        {
+          "name": "LookIntent",
+          "slots": [],
+          "samples": [
+            "what do you see",
+            "look around",
+            "describe the room",
+            "describe what you see",
+            "take a look",
+            "what's in front of you",
+            "look at me"
+          ]
+        },
+        {
+          "name": "AskIntent",
+          "slots": [
+            {
+              "name": "utterance",
+              "type": "CATCH_ALL"
+            }
+          ],
+          "samples": [
+            "{utterance}"
+          ]
+        }
+      ],
+      "types": [
+        {
+          "name": "CATCH_ALL",
+          "values": [
+            {
+              "name": {
+                "value": "hello"
+              }
+            },
+            {
+              "name": {
+                "value": "what time is it"
+              }
+            },
+            {
+              "name": {
+                "value": "tell me a joke"
+              }
+            },
+            {
+              "name": {
+                "value": "what am i holding"
+              }
+            },
+            {
+              "name": {
+                "value": "what should i eat for dinner"
+              }
+            },
+            {
+              "name": {
+                "value": "how does a black hole form"
+              }
+            },
+            {
+              "name": {
+                "value": "give me a quick motivation"
+              }
+            },
+            {
+              "name": {
+                "value": "summarize my day"
+              }
+            },
+            {
+              "name": {
+                "value": "what color is my shirt"
+              }
+            },
+            {
+              "name": {
+                "value": "is anyone behind me"
+              }
+            },
+            {
+              "name": {
+                "value": "explain quantum computing like i am five"
+              }
+            },
+            {
+              "name": {
+                "value": "what should i work on next"
+              }
+            },
+            {
+              "name": {
+                "value": "remind me why coffee is good"
+              }
+            },
+            {
+              "name": {
+                "value": "what is the capital of australia"
+              }
+            },
+            {
+              "name": {
+                "value": "do i look tired"
+              }
+            },
+            {
+              "name": {
+                "value": "can you help me focus"
+              }
+            },
+            {
+              "name": {
+                "value": "write a short poem about mondays"
+              }
+            },
+            {
+              "name": {
+                "value": "what is the weather like on mars"
+              }
+            },
+            {
+              "name": {
+                "value": "how many hours have i been working"
+              }
+            },
+            {
+              "name": {
+                "value": "suggest a quick stretch"
+              }
+            },
+            {
+              "name": {
+                "value": "who is in the room"
+              }
+            },
+            {
+              "name": {
+                "value": "translate good morning to spanish"
+              }
+            },
+            {
+              "name": {
+                "value": "what is two hundred times thirty seven"
+              }
+            },
+            {
+              "name": {
+                "value": "play it cool"
+              }
+            },
+            {
+              "name": {
+                "value": "should i take a break"
+              }
+            },
+            {
+              "name": {
+                "value": "what do you think of my outfit"
+              }
+            },
+            {
+              "name": {
+                "value": "recommend a movie for tonight"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
