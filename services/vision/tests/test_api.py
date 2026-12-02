@@ -126,3 +126,24 @@ def test_sse_first_event_is_state_then_bus_events(clock):
 def test_events_route_registered(clock):
     _, _, _, c, _ = build(clock)
     assert any(getattr(r, "path", "") == "/events" for r in c.app.routes)
+
+
+def test_health_serial_follows_servo_and_shutdown_closes_it(clock):
+    class Link(NullServo):
+        up = False
+        closed = False
+
+        @property
+        def connected(self):
+            return self.up
+
+        def close(self):
+            self.closed = True
+
+    link = Link()
+    src, det, pipe, c, _ = build(clock, servo=link)
+    with c:  # runs lifespan startup/shutdown
+        assert c.get("/health").json()["serial"] is False
+        link.up = True
+        assert c.get("/health").json()["serial"] is True
+    assert link.closed
