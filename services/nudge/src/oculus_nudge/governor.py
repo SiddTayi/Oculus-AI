@@ -15,7 +15,7 @@ from .util import in_window, next_time_at
 Mode = Literal["normal", "focus", "off"]
 MODES = ("normal", "focus", "off")
 DEDUPE_WINDOW = timedelta(hours=6)
-DEFER_EXPIRY = timedelta(hours=6)
+DEFER_EXPIRY = timedelta(hours=6)  # focus: give up after this; timed: give up if the retry window was missed by this much
 
 
 @dataclass
