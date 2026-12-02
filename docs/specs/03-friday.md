@@ -1,9 +1,9 @@
 # 03 — Friday: LiveKit Voice Agent (vision-aware conversational brain)
 
-Status: draft spec. Implementation lives in `services/friday`.
+Status: draft spec. Friday's code is the private repo https://github.com/sid-tayi-rp/Friday-Voice. Where the integration code lives depends on decision D-1 in `docs/STATUS.md`: the recommendation is an `oculus` tools module inside Friday-Voice, not `services/friday` in this public repo.
 Read `00-overview.md` first. This spec uses those contracts exactly as written. Any change to them is listed under "Proposed contract changes" (§14).
 
-> **To reconcile with existing Friday repo.** Friday already exists as a LiveKit Agents (Python) project on another laptop, and that repo has not been shared yet. This spec is written against the general **LiveKit Agents 1.x** API (`AgentServer`, `@server.rtc_session`, `Agent`, `AgentSession`, `@function_tool`, `room_io.RoomOptions`). Sections marked **[RECONCILE]** must be checked against the real repo before implementation starts. Where the two disagree, the repo's existing structure wins unless it blocks a requirement below.
+> **To reconcile with existing Friday repo.** Friday already exists as a LiveKit Agents project: https://github.com/sid-tayi-rp/Friday-Voice (private; cloned on machine M2). This spec is written against the general **LiveKit Agents 1.x** API (`AgentServer`, `@server.rtc_session`, `Agent`, `AgentSession`, `@function_tool`, `room_io.RoomOptions`). Sections marked **[RECONCILE]** must be checked against the real repo before implementation starts. Where the two disagree, the repo's existing structure wins unless it blocks a requirement below.
 
 ---
 

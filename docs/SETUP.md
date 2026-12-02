@@ -55,7 +55,13 @@ If that laptop already has another GitHub identity, pick one:
 python3 scripts/dev.py --camera 0 --servo serial   # SERIAL_PORT auto-detects /dev/cu.usbmodem* or /dev/ttyACM*
 # macOS asks the terminal app for camera permission the first time.
 ```
-Put your old face-follower sketch in `firmware/legacy/` (blocker B-2) and push it on a branch.
+Clone the two private repos next to Oculus-AI. Use them for reference and for WI-6 work; don't copy them into Oculus-AI, which is public (see STATUS D-1/D-2):
+```bash
+cd ~/code
+git clone https://github.com/sid-tayi-rp/Follow-Cam      # existing face-follower sketch (WI-7)
+git clone https://github.com/sid-tayi-rp/Friday-Voice    # LiveKit voice agent "Friday" (WI-6)
+```
+That account must be able to push to SiddTayi/Oculus-AI (collaborator, §1).
 
 ## 3. Daily flow (any machine)
 ```bash
@@ -70,4 +76,8 @@ Never push to main directly. Pull main before starting each item to avoid drift 
 - Claude Code reads `CLAUDE.md`, which imports `AGENTS.md`. Codex and Hermes read `AGENTS.md`.
 - Kickoff prompt (paste as-is):
 
-  > Read AGENTS.md and docs/STATUS.md. I'm on machine M2 (Arduino laptop, webcam + Uno attached). Pick the highest-priority unblocked work item for this machine, tell me the plan, then implement it on its own branch following the definition of done. Update docs/STATUS.md in the same branch.
+  > Read AGENTS.md and docs/STATUS.md in ~/code/Oculus-AI. I'm on machine M2 (Arduino laptop, webcam + Uno attached). The private repos ~/code/Follow-Cam (my old face-follower sketch) and ~/code/Friday-Voice (my LiveKit agent "Friday") are next to it, for reference. Never copy their code into Oculus-AI, because it's a public repo. Follow STATUS.md §5: start with WI-7. Tell me the plan first, then implement it on its own branch following the definition of done, update docs/STATUS.md in the same branch, push, and open a PR.
+
+  For the Friday work later:
+
+  > Read AGENTS.md, docs/STATUS.md and docs/specs/03-friday.md in ~/code/Oculus-AI, then read ~/code/Friday-Voice. Do WI-6: resolve the [RECONCILE] markers against the real Friday code and propose the integration (option B in STATUS D-1 unless I say otherwise). Show me the plan before writing code.
