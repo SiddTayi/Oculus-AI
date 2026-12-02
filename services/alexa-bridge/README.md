@@ -56,11 +56,21 @@ per Alexa session, closed on goodbye or session end. If Friday is down, slow (`F
 local brain answers. `/health` shows `"friday": true` when Friday is reachable.
 
 ## Things to say
-- "Alexa, ask Friday how stressed am I" (instant, from vision state)
-- "Alexa, ask Friday what am I holding" (camera snapshot to LLM)
-- "Alexa, open Friday" then just talk; it keeps listening until you say "goodbye"
+Start with "Alexa, ask Friday ...", or say "Alexa, open Friday" once and then keep talking (it listens until "goodbye").
+
+| Works without an LLM key (answered from vision state, instant) | Needs `LLM_*` in .env |
+|---|---|
+| how stressed am I / am I stressed / how tense am I | Camera snapshot to LLM: what do you see / look around / describe the room / what am I holding / what color is my shirt / is anyone behind me / how do I look / do I look tired |
+| what's my stress level / what's my heart rate / how are my vitals | Anything else, answered with your stress state in context: should I take a break / what should I work on next / tell me a joke / explain black holes simply |
+| how am I doing / check on me / give me a status report | Follow-ups within a session (the last 3 turns are remembered) |
+| how's my mood / what's my mood | |
+| help / stop / cancel / goodbye | |
+
+Real readings need the webcam (`python3 scripts/dev.py --camera 0`). Heart rate needs about 15 s sitting still. Stress personalises after about 10 min (until then `calibrated=false`).
+
+Local check without Alexa: `curl -s localhost:8200/ask -H 'content-type: application/json' -d '{"text":"hello"}'`
 
 ## Troubleshooting
-- "There was a problem with the requested skill's response": check this app's logs. A 400 means verification failed (wrong ALEXA_SKILL_ID, or the clock is off).
+- "There was a problem with the requested skill's response": check this app's logs. A 400 means verification failed (wrong ALEXA_SKILL_ID, or the clock is off). A traceback with `CERTIFICATE_VERIFY_FAILED` was fixed in cef788d: the signing cert is now fetched with httpx, because python.org macOS builds have no CA bundle for urllib. Pull main.
 - The skill doesn't trigger: check what Alexa heard in Alexa app > Activity > Voice History.
 - Tunnel URL changed: update the Endpoint in the console. For the Legion, use a named tunnel on your own domain.

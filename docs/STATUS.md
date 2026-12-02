@@ -25,8 +25,8 @@ Last updated: 2026-12-01 (WI-16: the Alexa skill answers as Friday, with the loc
 |---|---|---|---|
 | B-1 | ~~Friday repo unknown~~ **Resolved: it's https://github.com/sid-tayi-rp/Friday-Voice** (PRIVATE, on M2's account). Still open: decision D-1 below | WI-6, WI-12, WI-15 | M2 |
 | B-2 | ~~Existing sketch unknown~~ **Resolved: it's https://github.com/sid-tayi-rp/Follow-Cam** (PRIVATE, on M2's account). Still open: decision D-2 below | WI-7 | M2 |
-| B-3 | ~~Alexa skill not created~~ **Done**: skill "Friday" (invocation `friday`) exists; the Skill ID is in M1's local `services/alexa-bridge/.env`. Still to do: console Test tab + real Echo test (WI-10) | WI-10 | M1 |
-| B-4 | No LLM provider/key chosen for the bridge's local brain (`LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL`). Partly eased: with `FRIDAY_URL` set, non-visual questions are answered by Friday using Friday's own model config. Visual questions and the fallback still need it | visual answers in WI-10, LLM phrasing in nudge | Sid: pick a provider; keys go in each machine's `.env` only |
+| B-3 | ~~Alexa skill not created~~ **Done**: skill "Friday" (invocation `friday`) exists; the Skill ID is in M1's local `services/alexa-bridge/.env`. First real console request found and fixed the cert-fetch bug (I-13). Still to do: a passing console Test tab + real Echo run (WI-10) | WI-10 | M1 |
+| B-4 | No LLM provider/key chosen (`LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL`) | real answers in WI-10, LLM phrasing in nudge | Sid: pick a provider; keys go in each machine's `.env` only |
 | B-5 | No Voice Monkey account/device id | WI-11 (proactive Echo speech) | Sid: voicemonkey.io (free: 200 announcements a month) |
 | B-6 | Webcam + servo + Uno live on the Arduino laptop (M2), so hardware work must happen there | WI-7, WI-9 | M2 |
 | B-7 | Legion Y7000P specs unknown (year, GPU, OS) | WI-13 | Sid |
