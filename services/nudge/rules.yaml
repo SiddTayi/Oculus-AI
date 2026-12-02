@@ -1,0 +1,45 @@
+version: 1
+global:
+  timezone: America/Chicago
+  quiet_hours: ["23:30", "07:30"]      # local time; the range may wrap midnight
+  max_per_hour: 2
+  daily_budget: 4                      # leaves headroom for non-nudge announcements
+  high_reserve: 1                      # slots only high priority may use
+  focus_mode_suppresses: [low]         # in focus mode `normal` is also deferred unless the rule sets focus_ok: true
+rules:
+  - id: stress_break
+    priority: normal
+    when: {all: [{field: stress.level, in: [elevated, high]}, {field: present, eq: true}]}
+    for: 20m
+    cooldown: 60m
+    rearm: on_clear
+    template: "You've been stressed for about {stress_minutes} minutes. Maybe take a five minute break?"
+    llm_phrase: true
+  - id: stand_up
+    priority: low
+    when: {field: session.minutes_since_break, gte: 90}
+    cooldown: 45m
+    rearm: on_cooldown
+    template: "You've been sitting for {session.minutes_since_break} minutes. Time to stand up and stretch."
+  - id: sleep
+    priority: normal
+    between: ["22:00", "04:00"]
+    when: {field: vitals.perclos, gte: 0.15}
+    for: 5m
+    cooldown: 90m
+    respect_global_quiet_hours: false  # this rule exists to speak late at night
+    template: "Your eyes look tired. It might be time to call it a night."
+  - id: welcome_back
+    priority: low
+    on: presence
+    when: {all: [{field: event.present, eq: true}, {field: away_minutes, gte: 30}]}
+    cooldown: 30m
+    template: "Welcome back. You were away {away_minutes} minutes. {summary}"
+    llm_phrase: true
+  - id: second_person
+    enabled: false                     # optional and off by default (privacy)
+    priority: low
+    on: person_entered
+    when: {field: event.faces, gte: 2}
+    cooldown: 20m
+    template: "Heads up, someone else is here."
