@@ -76,6 +76,7 @@ alexa-bridge (03, 05):
 - `/announce` body adds optional `source` (e.g. "nudge", "friday") and `dedupe_key`. Responses: 202 `{sent: true}`, 429 `{sent: false, reason}` (rate-limited, quiet hours, duplicate), 503 (not configured or upstream failure).
 - Quiet hours are enforced in the bridge, and high priority bypasses them. Nudge reads `GET /quota` for the bridge's quiet-hours window and Voice Monkey usage.
 - `POST /friday/start`, `POST /friday/stop` (Friday session dispatch; target for Alexa triggers and the dashboard). Not built yet.
+- **Proposed in WI-16 (additive):** Contract 4 `/ask` accepts an optional `session_id` and returns `{"answer", "source": "friday"|"brain", "session_id"}`. Old clients that only read `answer` are unaffected.
 
 Contract 5, memory API, and Contract 6, nudge control API, are defined in `05-nudge-memory-dashboard.md`.
 

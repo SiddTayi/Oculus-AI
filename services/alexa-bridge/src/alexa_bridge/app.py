@@ -14,7 +14,8 @@ from pydantic import BaseModel
 from .announce import Announcer
 from .brain import Brain, needs_image
 from .config import Settings, get_settings
-from .skill import Deps, handle
+from .friday import FridayClient
+from .skill import Deps, answer_question, handle
 from .verify import AlexaVerifier, VerificationError
 from .vision import VisionClient
 
@@ -32,6 +33,7 @@ class AnnounceIn(BaseModel):
 class AskIn(BaseModel):
     text: str
     with_image: bool | None = None
+    session_id: str | None = None  # optional Friday chat session to continue (returned by a previous /ask)
 
 
 def build_deps(s: Settings, http: httpx.AsyncClient) -> Deps:
@@ -43,6 +45,9 @@ def build_deps(s: Settings, http: httpx.AsyncClient) -> Deps:
         answer_budget_s=s.answer_budget_s,
         progressive_after_s=s.progressive_after_s,
         keep_session_open=s.keep_session_open,
+        friday=FridayClient(http, s.friday_url, s.friday_api_key, s.friday_assistant_id, s.friday_timeout_s)
+        if s.friday_url
+        else None,
     )
 
 
@@ -58,6 +63,13 @@ def create_app(settings: Settings | None = None, http: httpx.AsyncClient | None 
             log.warning("ALEXA_VERIFY_SIGNATURE is OFF. Only use this for local curl tests.")
         if not app.state.deps.brain.configured:
             log.warning("LLM not configured (LLM_API_KEY / LLM_MODEL). Brain will echo questions back.")
+        f = app.state.deps.friday
+        if f is None:
+            log.info("Friday not configured (FRIDAY_URL). Answering with the local brain only.")
+        elif not f.configured:
+            log.warning("FRIDAY_URL set but FRIDAY_API_KEY / FRIDAY_ASSISTANT_ID missing. Friday disabled.")
+        else:
+            log.info("Answering as Friday via %s (assistant %s); local brain is the fallback.", f.base, f.assistant_id)
         yield
         if http is None:
             await client.aclose()
@@ -73,6 +85,7 @@ def create_app(settings: Settings | None = None, http: httpx.AsyncClient | None 
             "announce": d.announcer.configured,
             "vision": (await d.vision.state()) is not None,
             "verify_signature": s.alexa_verify_signature,
+            "friday": (await d.friday.reachable()) if d.friday is not None else False,
         }
 
     @app.post("/alexa")
@@ -119,7 +132,8 @@ def create_app(settings: Settings | None = None, http: httpx.AsyncClient | None 
         want = needs_image(body.text) if body.with_image is None else body.with_image
         state = await d.vision.state()
         image = await d.vision.snapshot() if want else None
-        return {"answer": await d.brain.answer(body.text, state, image)}
+        ans = await answer_question(d, body.text, state, image, friday_session=body.session_id)
+        return {"answer": ans.text, "source": ans.source, "session_id": ans.friday_session}
 
     return app
 
