@@ -83,7 +83,8 @@ def store() -> NudgeStore:
 
 @pytest.fixture
 def governor(ruleset: RuleSet, store: NudgeStore) -> Governor:
-    return Governor(ruleset.global_, BudgetCfg(), store)
+    # big monthly budget so the daily limit (4) is what tests exercise; monthly math has its own tests
+    return Governor(ruleset.global_, BudgetCfg(monthly_budget=1000), store)
 
 
 def decision(engine: RuleEngine, ruleset: RuleSet, rule_id: str, now: datetime, text: str | None = None) -> Decision:
