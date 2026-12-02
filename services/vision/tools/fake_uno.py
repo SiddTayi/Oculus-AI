@@ -123,6 +123,7 @@ class FakeUno:
         self._out: deque[tuple[float, str]] = deque()  # (visible_at wall time, line)
         self.received: list[str] = []                  # every line the "firmware" saw (incl. dropped)
         self.disconnected = False
+        self.unplugged = False
         self.is_open = False
         self._drop = 0
         self.drop_all = False
@@ -397,12 +398,20 @@ class FakeUno:
         """Simulate unplugging USB: reads/writes raise OSError until open() is called again."""
         with self._cv:
             self.disconnected = True
+            self.unplugged = True
             self._cv.notify_all()
+
+    def plug_in(self) -> None:
+        """Plug USB back in: the next open() succeeds (and resets the Uno, like DTR)."""
+        with self._cv:
+            self.unplugged = False
 
     # ----- Transport (what ServoLink uses) -----
     def open(self) -> None:
         """(Re)open the port. Like the real Uno, opening resets the device and prints READY."""
         with self._cv:
+            if self.unplugged:
+                raise OSError("fake uno: no such device (unplugged)")
             self.disconnected = False
             self.is_open = True
             self._out.clear()
