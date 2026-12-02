@@ -8,6 +8,7 @@ from oculus_vision.config import Settings
 from oculus_vision.face import DetectedFace, MediaPipeDetector, MockDetector, iou, pick_primary
 from oculus_vision.main import make_servo
 from oculus_vision.servo import NullServo
+from oculus_vision.servo_link import ServoLink
 
 
 def f(x0, x1):
@@ -49,10 +50,23 @@ def test_pick_primary_largest_and_sticky():
     assert iou((0, 0, 10, 10), (20, 20, 30, 30)) == 0
 
 
-def test_make_servo_fallback_to_null(caplog):
+def test_make_servo_none_and_serial():
     assert isinstance(make_servo(Settings(_env_file=None, servo="none")), NullServo)
     s = make_servo(Settings(_env_file=None, servo="serial", serial_port="/dev/nope"))
-    assert isinstance(s, NullServo)  # servo_link absent or port unopenable -> warning + NullServo
+    try:
+        assert isinstance(s, ServoLink)  # non-blocking; keeps retrying in the background
+        assert s.connected is False
+    finally:
+        s.close()
+
+
+def test_make_servo_fallback_to_null_when_servolink_raises(monkeypatch):
+    def boom(*a, **k):
+        raise RuntimeError("no serial")
+
+    monkeypatch.setattr("oculus_vision.servo_link.ServoLink", boom)
+    s = make_servo(Settings(_env_file=None, servo="serial", serial_port="/dev/nope"))
+    assert isinstance(s, NullServo)
 
 
 def test_detector_survives_missing_model(tmp_path, monkeypatch):

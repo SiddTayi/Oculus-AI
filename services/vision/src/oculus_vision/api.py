@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
 import cv2
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 
 from .capture import FrameSource
@@ -122,6 +122,20 @@ def create_app(settings: Settings, comps: Components) -> FastAPI:
     def post_mode(body: ModeIn) -> dict:
         pipe.set_mode(body.mode)
         return {"mode": pipe.mode}
+
+    @app.post("/calibrate", status_code=204)
+    def post_calibrate() -> Response:
+        """Restart the personal stress baseline (no-op when VITALS=off)."""
+        cal = getattr(pipe.vitals_hook, "calibrate", None)
+        if cal is not None:
+            cal()
+            pipe.refresh()
+        return Response(status_code=204)
+
+    @app.get("/stress/history")
+    def stress_history(minutes: int = Query(60, ge=1, le=240)) -> dict:
+        hist = getattr(pipe.vitals_hook, "history", None)
+        return {"points": hist.points(minutes) if hist is not None else []}
 
     @app.get("/events")
     async def events(request: Request) -> StreamingResponse:

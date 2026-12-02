@@ -17,18 +17,25 @@ from .pipeline import Pipeline
 from .presence import PresenceTracker
 from .servo import NullServo, Servo
 from .tracking import TrackingConfig, TrackingController
+from .vitals_hook import RealVitalsHook, VitalsConfig
 
 log = logging.getLogger(__name__)
 
 
 def make_servo(settings: Settings) -> Servo:
-    """NullServo unless SERVO=serial and oculus_vision.servo_link (WI-2) imports and opens."""
+    """NullServo unless SERVO=serial. ServoLink construction is non-blocking and reconnects in the background."""
     if settings.servo != "serial":
         return NullServo(settings.servo_center_deg)
     try:
-        from .servo_link import ServoLink  # type: ignore[import-not-found]  # provided by WI-2
+        from .servo_link import ServoLink
 
-        return ServoLink(settings.serial_port, settings.serial_baud)
+        return ServoLink(
+            settings.serial_port or None,
+            settings.serial_baud,
+            min_deg=settings.servo_min_deg,
+            max_deg=settings.servo_max_deg,
+            center_deg=settings.servo_center_deg,
+        )
     except Exception as e:
         log.warning("SERVO=serial but ServoLink unavailable (%s); falling back to NullServo", e)
         return NullServo(settings.servo_center_deg)
@@ -61,6 +68,13 @@ def build_components(settings: Settings) -> Components:
     pipeline = Pipeline(
         source, detector, controller, presence, save_frames_dir=Path(settings.debug_dir) if settings.save_frames else None
     )
+    if settings.vitals == "on":
+        pipeline.vitals_hook = RealVitalsHook(
+            locked=lambda: controller.locked,
+            servo_angle=lambda: controller.angle,
+            mode=lambda: "privacy" if pipeline.paused else pipeline.mode,
+            cfg=VitalsConfig(baseline_minutes=settings.stress_baseline_minutes),
+        )
     return Components(source, servo, pipeline)
 
 
