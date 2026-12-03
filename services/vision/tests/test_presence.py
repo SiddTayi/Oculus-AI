@@ -58,3 +58,17 @@ def test_session_resets_after_long_gap(clock):
     run(p, clock, 0, 1900, step=1)
     run(p, clock, 1, 60)
     assert round(p.present_minutes) == 1
+
+
+def test_faces_consistent_with_present(clock):
+    """I-1: present=true never reports faces=0 (debounce window on entry, and the absence grace)."""
+    p = PresenceTracker(clock, absent_grace_s=2, count_hold_s=0.5)
+    t0 = clock()
+    clock.advance(0.1)
+    p.update(1)  # first frame with a face: present now, count not yet held
+    assert p.present and p.faces == 1
+    for _ in range(40):  # face appears, holds, then leaves through the grace period
+        clock.advance(0.1)
+        p.update(1 if clock() - t0 < 2.0 else 0)
+        assert (p.faces >= 1) == p.present
+    assert not p.present and p.faces == 0

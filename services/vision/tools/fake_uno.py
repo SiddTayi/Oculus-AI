@@ -32,7 +32,7 @@ from typing import Callable
 VECTORS_PATH = Path(__file__).resolve().parents[3] / "firmware" / "servo_uno" / "test" / "vectors.json"
 
 # --- config.h mirror ---
-PAN_MIN, PAN_MAX, PAN_CENTER = 10.0, 170.0, 90.0
+PAN_MIN, PAN_MAX, PAN_CENTER = 45.0, 135.0, 90.0  # must match firmware/servo_uno/config.h
 TILT_MIN, TILT_MAX, TILT_CENTER = 60.0, 120.0, 90.0
 LOOK_AWAY_PAN, LOOK_AWAY_TILT = PAN_MIN, 70.0
 UPDATE_MS = 10

@@ -28,8 +28,8 @@ class Settings(BaseSettings):
     servo: Literal["none", "serial"] = "none"
     serial_port: str = ""
     serial_baud: int = 115200
-    servo_min_deg: float = 10.0
-    servo_max_deg: float = 170.0
+    servo_min_deg: float = 45.0  # = firmware PAN_MIN (Follow-Cam rig)
+    servo_max_deg: float = 135.0  # = firmware PAN_MAX
     servo_center_deg: float = 90.0
     servo_invert: bool = False
 
@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     # Vitals / stress (rPPG heart rate, blink, stress composite). VITALS=off keeps the no-op hook.
     vitals: Literal["on", "off"] = "on"
     stress_baseline_minutes: float = 10.0
+
+    # Dashboard memory DB, used to backfill GET /stress/history after a restart (I-4). Empty = in-memory only.
+    dashboard_url: str = ""
 
     # Privacy / debug
     snapshot_enabled: bool = True

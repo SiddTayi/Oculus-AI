@@ -68,6 +68,23 @@ class StressModel:
         self._in_run = False
         self._below_s = 0.0
 
+    @property
+    def calibrated(self) -> bool:
+        return self._calibrated
+
+    def reset_baseline(self) -> None:
+        """Start a new personal baseline (POST /calibrate) without throwing the model away.
+
+        Clears the baseline samples, the finished baseline and the present-time counter, so the next
+        `baseline_minutes` of present time are re-learned (population priors are used meanwhile).
+        Keeps the smoothed score and the elevated-run tracking, so /state does not drop to null or jump.
+        """
+        for q in self._samples.values():
+            q.clear()
+        self._baseline = {}
+        self._present_s = 0.0
+        self._calibrated = self.baseline_s <= 0
+
     def _finalize_baseline(self) -> None:
         for k, (_, _, _, _, floor) in FEATURES.items():
             v = np.asarray(self._samples[k], dtype=float)

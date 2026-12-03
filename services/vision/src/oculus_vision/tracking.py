@@ -36,8 +36,8 @@ class TrackingConfig:
     deadband_deg: float = 3.0
     max_deg_per_s: float = 90.0
     min_delta_deg: float = 1.0
-    min_angle: float = 10.0
-    max_angle: float = 170.0
+    min_angle: float = 45.0
+    max_angle: float = 135.0
     center_angle: float = 90.0
     invert: bool = False
     recenter_after_s: float = 20.0  # 0 disables

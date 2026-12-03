@@ -168,7 +168,9 @@ def test_calibrate_and_history_endpoints(clock):
     assert c.get("/stress/history?minutes=0").status_code == 422
     assert c.get("/state").json()["stress"]["calibrated"] is False
     hook.stress_model._calibrated = True
+    model = hook.stress_model
     assert c.post("/calibrate").status_code == 204
+    assert hook.stress_model is model  # reset in place (I-5), not replaced
     assert hook.stress_model._calibrated is False
     clock.advance(1 / FPS)
     src.push(clock(), frame_at(clock()))
@@ -200,3 +202,18 @@ def test_calibrate_without_vitals_is_noop(clock):
     c = TestClient(create_app(Settings(_env_file=None), Components(src, RecordingServo(), pipe)))
     assert c.post("/calibrate").status_code == 204
     assert c.get("/stress/history").json() == {"points": []}
+
+
+def test_stress_history_endpoint_uses_dashboard_backfill(clock):
+    """I-4: after a restart the in-memory buffer is empty; points come from the dashboard memory API."""
+    import time as _t
+
+    hook = make_hook()
+    src, det, pipe, ctrl = build_pipeline(clock, hook)
+    m = int(_t.time()) // 60 * 60 - 120
+    fetch = lambda day: {"ts": [m], "stress": [66], "hr": [77]}  # noqa: E731
+    c = TestClient(create_app(Settings(_env_file=None), Components(src, RecordingServo(), pipe, history_fetch=fetch)))
+    pts = c.get("/stress/history?minutes=10").json()["points"]
+    assert len(pts) == 1 and pts[0]["score"] == 66 and pts[0]["level"] == "elevated" and pts[0]["heart_rate"] == 77
+    down = TestClient(create_app(Settings(_env_file=None), Components(src, RecordingServo(), pipe, history_fetch=lambda d: None)))
+    assert down.get("/stress/history?minutes=10").json() == {"points": []}

@@ -76,7 +76,7 @@ def parse_env_file(path: Path) -> dict[str, str]:
 def wiring(camera: str, servo: str | None) -> dict[str, dict[str, str]]:
     """Per-service env the runner would like to provide."""
     v, b, n = BY_NAME["vision"].url, BY_NAME["alexa-bridge"].url, BY_NAME["nudge"].url
-    vision = {"CAMERA_SOURCE": camera}
+    vision = {"CAMERA_SOURCE": camera, "DASHBOARD_URL": BY_NAME["dashboard"].url}
     if servo:
         vision["SERVO"] = servo
     return {

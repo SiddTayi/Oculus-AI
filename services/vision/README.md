@@ -46,12 +46,13 @@ the servo is down), `POST /mode`, `GET /events` (SSE: `state` 1 Hz, `presence`, 
 | `CAMERA_HFOV_DEG` | `60` | pixel to degree conversion |
 | `SERVO` | `none` | `none` or `serial`. `serial` loads `oculus_vision.servo_link.ServoLink(SERIAL_PORT, SERIAL_BAUD)`; falls back to NullServo with a warning if missing or it fails to open |
 | `SERIAL_PORT` / `SERIAL_BAUD` | empty / `115200` | |
-| `SERVO_MIN_DEG` / `SERVO_MAX_DEG` / `SERVO_CENTER_DEG` | `10` / `170` / `90` | |
+| `SERVO_MIN_DEG` / `SERVO_MAX_DEG` / `SERVO_CENTER_DEG` | `45` / `135` / `90` | |
 | `SERVO_INVERT` | `false` | flips the tracking direction |
 | `TRACK_KP` | `0.35` | degrees of correction per degree of error, per frame |
 | `TRACK_DEADBAND_DEG` | `3` | no movement inside it |
 | `TRACK_MAX_DEG_PER_S` | `90` | rate limit |
 | `SERIAL_MIN_DELTA_DEG` | `1.0` | min change before `set_target` |
+| `DASHBOARD_URL` | empty | dashboard memory API used to backfill `GET /stress/history` after a restart; empty or down = in-memory only (`dev.py` sets it) |
 | `RECENTER_AFTER_S` | `20` | face lost this long: recenter once. `0` disables |
 | `MAX_FACES` | `3` | |
 | `MODEL_PATH` | `models/face_landmarker.task` | |
