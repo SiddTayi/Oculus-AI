@@ -50,9 +50,12 @@ async def answer_question(
     history: list[dict] | None = None,
     friday_session: str | None = None,
 ) -> Answer:
-    """Route one question: Friday for conversation, the local vision brain for anything that needs the camera
-    frame (Friday's chat API is text-only) or whenever Friday is unconfigured, down, slow or erroring."""
-    if image is None and deps.friday is not None and deps.friday.configured:
+    """Route one question: Friday for conversation; the local vision brain for questions with a camera frame
+    (fastest path, one LLM call) or whenever Friday is unconfigured, down, slow or erroring.
+    If the local brain has no LLM configured, image questions go to Friday too: with the Oculus tools
+    (Friday-Voice vp/oculus.py) Friday looks through the camera itself via describe_scene."""
+    use_friday = deps.friday is not None and deps.friday.configured and (image is None or not deps.brain.configured)
+    if use_friday:
         reply = await deps.friday.chat(question, state, friday_session)
         if reply is not None:
             return Answer(reply.text, "friday", reply.session_id, reply.ended)

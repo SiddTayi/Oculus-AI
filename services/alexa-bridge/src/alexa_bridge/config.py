@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     progressive_after_s: float = 1.2
 
     # Friday (Friday-Voice / CallAssistant text chat API, WI-16). Empty FRIDAY_URL = disabled, local brain only.
-    # Friday's own default port (8100) clashes with Oculus vision, so run Friday with PORT=8110.
+    # Friday's API defaults to http://127.0.0.1:8110 (Oculus vision owns 8100).
     friday_url: str = ""
     friday_api_key: str = ""  # one of Friday's VP_API_KEYS (its default dev key is "dev-local-key")
     friday_assistant_id: str = "asst_friday"

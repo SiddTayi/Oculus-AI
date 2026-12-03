@@ -191,3 +191,14 @@ def test_health_friday_false_when_unconfigured():
     s = Settings(_env_file=None, vision_mock=True)  # type: ignore[call-arg]
     with TestClient(create_app(s)) as c:
         assert c.get("/health").json()["friday"] is False
+
+
+async def test_visual_question_goes_to_friday_when_local_brain_unconfigured(http, env):
+    d = deps(http, mock_vision=False)
+    d.brain = Brain(http, "https://llm.test/v1", "", "")  # no LLM key: Friday's describe_scene tool does the looking
+    with respx.mock:
+        respx.get("http://vision.test/state").mock(return_value=httpx.Response(200, json={"present": True}))
+        respx.get("http://vision.test/snapshot.jpg").mock(return_value=httpx.Response(200, content=b"\xff\xd8jpeg"))
+        chat = respx.post(CHAT).mock(return_value=chat_reply("A blue mug."))
+        r = await handle(env("AskIntent", "what am i holding"), d)
+    assert "blue mug" in speech(r) and chat.called

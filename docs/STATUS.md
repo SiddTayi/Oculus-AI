@@ -61,7 +61,7 @@ Last updated: 2026-12-02 (WI-16 merged; wave 5 planned: phone control, n8n, ligh
 | ~~I-9~~ | fixed (WI-14): `httpx2` dev dependency | Starlette TestClient deprecation warning (httpx); suggests httpx2. | all services' tests |
 | I-10 | med | The catch-all Alexa intent depends on Amazon's speech recognition; long or odd sentences can be misheard. Check Alexa app > Activity > Voice History. | alexa-bridge |
 | I-11 | low | The vision mock source's face sweeps the frame open-loop, so in mock mode the servo angle drifts to a limit. Documented. | vision/capture.py |
-| I-13 | med | Friday's control plane defaults to port 8100, the same as Oculus vision. Run Friday with `PORT=8110` (docs/integrations/friday.md). | deploy / Friday-Voice |
+| ~~I-13~~ | fixed | ~~Friday's control plane defaulted to port 8100, the same as Oculus vision.~~ Friday's API now defaults to 8110 (Friday-Voice PR #1). Old local Friday `.env` files with `PORT=8100` need those lines changed to 8110. | Friday-Voice |
 | I-14 | low | Friday's chat API is text-only, so visual Alexa questions bypass Friday's persona (local brain + snapshot). | alexa-bridge / Friday-Voice |
 | I-15 | low | On M1, Friday's `get_weather` tool fails with an SSL "self-signed certificate in chain" error (corporate proxy). Not an Oculus bug; Friday answers honestly that it can't check. | Friday-Voice env |
 | I-16 | med | Camera + servo + a public tunnel are not to run on a company-managed laptop. M1 is behind a corporate network filter (B-8), so run the tunnel and camera on M2/M3 only. M1 is for writing code and tests. | policy / deploy |
@@ -75,7 +75,7 @@ Status: `todo` / `blocked` / `in-progress (who, branch)` / `review` / `done`.
 Machines: **M1** = MacBook (SiddTayi, architect/dev), **M2** = Arduino laptop (second GitHub account; webcam + servo + Uno attached), **M3** = Lenovo Legion (deploy target).
 
 ### Wave 2: get it working on the real hardware and the Echo
-- **WI-7 Reconcile firmware with Follow-Cam + flash** [review (M1, `wi-7-firmware-followcam`); flashed + serial checklist passed on the real Uno 2026-12-02; camera-driven run pending (I-18)]
+- **WI-7 Reconcile firmware with Follow-Cam + flash** [done, merged in PR #4; flashed + serial checklist passed on the real Uno 2026-12-02; camera-driven run pending (I-18)]
   Ported from Follow-Cam `firmware/FollowCam/FollowCam.ino` (facts only, no code copied): pin D9, pan clamps **45-135** (was 10-170), home 90, pulses 544-2400 us, 115200 baud, direction not inverted. Host side matched: vision `SERVO_MIN_DEG=45` / `SERVO_MAX_DEG=135`, `ServoLink`/`TrackingConfig` defaults, `fake_uno.py`, test vectors. Look-away now goes to 45 (PAN_MIN); flip `LOOK_AWAY_PAN` if that faces the wrong way on the mount.
   Follow-Cam tracking notes for WI-9: soft deadband 0.04 of half-frame (~1.2 deg at 60 deg FOV), speed = error x 100 deg/s capped at 120, accel cap 250 deg/s^2, face smoothing EMA 0.6, 0.4 s dropout grace (keep velocity), return home after 3 s at 25 deg/s. YuNet face detection at 0.5 scale.
   Backup of the Follow-Cam flash: `~/Desktop/side-projs/oculus/firmware-backups/followcam-uno-20261202.hex` on M1 (restore: `avrdude -p atmega328p -c arduino -P <port> -b 115200 -U flash:w:<file>:i`).
@@ -92,7 +92,8 @@ Machines: **M1** = MacBook (SiddTayi, architect/dev), **M2** = Arduino laptop (s
   Connect Voice Monkey and confirm nudge → bridge → Echo end to end. Tune the rule thresholds after a day of real data.
 
 ### Wave 3: Friday + presence
-- **WI-6 Friday integration** [todo, needs D-1] [M2]
+- **WI-6 Friday integration** [review: Friday-Voice PR #1 (`wi-6-oculus-tools`) + Oculus `wi-6-friday-oculus-tools`; D-1 = option B as recommended]
+  Built on M1: Friday-Voice `vp/oculus.py` (9 tools, 29 hermetic tests) + friday.json persona/tools. Live run with the real servo through simulated Alexa requests: nod, look right, stress history and privacy on/off all worked (1.1-1.7 s per turn). Left: the LiveKit-session check and `describe_scene` with a real frame (needs camera permission, I-18). The `[RECONCILE]` spec markers are still open.
   Clone `sid-tayi-rp/Friday-Voice` next to Oculus-AI (`../Friday-Voice`). Read it and resolve every `[RECONCILE]` marker in `docs/specs/03-friday.md` against the real code: LiveKit Agents version, pipeline vs realtime model, persona/instructions, how sessions start and end, noise cancellation. Commit the updated spec to Oculus-AI.
   Then, assuming option B for D-1:
   - **In Friday-Voice:** add an `oculus` tools module: `get_user_state`, `get_stress_history`, `describe_scene`, `move_camera` / `nod` / `shake`, `announce_on_echo`, `set_mode`. Config `OCULUS_VISION_URL` / `OCULUS_BRIDGE_URL`. Add tests with mocked HTTP.
@@ -161,7 +162,7 @@ Resume checklist for M2 and M3 (do in this order):
 6. Tell the next agent your light brand, fan IR remote yes/no, and phone type (B-9, B-10, B-11).
 
 ### Small fixes (good first tasks, any machine)
-- **WI-14** [review (M1, `wi-14-small-fixes`)]: fix I-1, I-5, I-6 and I-9; move `/stress/history` to the dashboard memory API (I-4).
+- **WI-14** [done, merged in PR #5]: fix I-1, I-5, I-6 and I-9; move `/stress/history` to the dashboard memory API (I-4).
 
 ## 5. Recommended next session (M2, Arduino laptop)
 Order: **WI-7** (firmware + flash) → **WI-9** (camera tuning, with real hardware attached) → **WI-6** (Friday, once D-1 is decided).
