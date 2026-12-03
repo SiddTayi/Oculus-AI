@@ -53,7 +53,7 @@ Last updated: 2026-12-01 (WI-16: the Alexa skill answers as Friday, with the loc
 | I-9 | low | Starlette TestClient deprecation warning (httpx); suggests httpx2. | all services' tests |
 | I-10 | med | The catch-all Alexa intent depends on Amazon's speech recognition; long or odd sentences can be misheard. Check Alexa app > Activity > Voice History. | alexa-bridge |
 | I-11 | low | The vision mock source's face sweeps the frame open-loop, so in mock mode the servo angle drifts to a limit. Documented. | vision/capture.py |
-| I-13 | med | Friday's control plane defaults to port 8100, the same as Oculus vision. Run Friday with `PORT=8110` (docs/integrations/friday.md). | deploy / Friday-Voice |
+| ~~I-13~~ | fixed | ~~Friday's control plane defaulted to port 8100, the same as Oculus vision.~~ Friday's API now defaults to 8110 (Friday-Voice PR #1). Old local Friday `.env` files with `PORT=8100` need those lines changed to 8110. | Friday-Voice |
 | I-14 | low | Friday's chat API is text-only, so visual Alexa questions bypass Friday's persona (local brain + snapshot). | alexa-bridge / Friday-Voice |
 | I-15 | low | On M1, Friday's `get_weather` tool fails with an SSL "self-signed certificate in chain" error (corporate proxy). Not an Oculus bug; Friday answers honestly that it can't check. | Friday-Voice env |
 | I-12 | info | M1's shell prints a conda "ERROR REPORT" on every command (broken conda init in the shell rc). Harmless; fix `~/.zshrc` conda block. | M1 env only |

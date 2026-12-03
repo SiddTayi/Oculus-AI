@@ -48,9 +48,9 @@ With no local LLM key, they also go to Friday, which looks with `describe_scene`
 ## Run both
 
 ```bash
-# 1. Friday (in its own repo). Port 8110, because Oculus vision owns 8100.
+# 1. Friday (in its own repo). Its API defaults to :8110 (Oculus vision owns :8100).
 cd ~/Desktop/side-projs/CallAssistant
-PORT=8110 scripts/run_all.sh
+scripts/run_all.sh
 
 # 2. Oculus
 cd ~/Desktop/side-projs/oculus/Oculus-AI
@@ -69,11 +69,11 @@ cd services/alexa-bridge
 uv run python scripts/simulate.py "what's a good 5 minute break idea"
 ```
 
-## Port clash to know about
-Friday's control plane defaults to `:8100`, the same as Oculus vision. Pick one:
-run Friday with `PORT=8110` (recommended; also set Friday's `PUBLIC_BASE_URL=http://127.0.0.1:8110`, which
-`run_all.sh` derives from `PORT`), or move vision. Friday's speech server (8101), LiveKit (7980-7982) and worker
-health (8181) don't clash with Oculus.
+## Ports
+Oculus: vision 8100, alexa-bridge 8200, nudge 8300, dashboard 8400. Friday: API 8110 (moved off 8100 in
+Friday-Voice PR #1), speech 8101, LiveKit 7980-7982, worker health 8181. No overlaps.
+If an older Friday `.env` still has `PORT=8100` (plus `PUBLIC_BASE_URL`/`VP_CONTROL_PLANE_URL` on 8100), change those
+three lines to 8110: `.env` beats the code default.
 
 ## Not done yet (next work items)
 - **WI-12**: `POST /friday/start|stop` for long LiveKit sessions through the Echo as a Bluetooth speaker.

@@ -44,8 +44,8 @@ Local fake request (set ALEXA_VERIFY_SIGNATURE=false in .env temporarily):
 Route free-form questions to Friday (the Friday-Voice / CallAssistant assistant), so the Echo gets Friday's persona,
 tools and call log. See `docs/integrations/friday.md` for the full setup.
 
-    # in the Friday repo (port 8110, because Oculus vision owns 8100)
-    PORT=8110 scripts/run_all.sh
+    # in the Friday repo (its API defaults to port 8110; Oculus vision owns 8100)
+    scripts/run_all.sh
     # in services/alexa-bridge/.env
     FRIDAY_URL=http://127.0.0.1:8110
     FRIDAY_API_KEY=                # the key part of one of Friday's VP_API_KEYS entries
