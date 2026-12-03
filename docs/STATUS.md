@@ -75,7 +75,7 @@ Status: `todo` / `blocked` / `in-progress (who, branch)` / `review` / `done`.
 Machines: **M1** = MacBook (SiddTayi, architect/dev), **M2** = Arduino laptop (second GitHub account; webcam + servo + Uno attached), **M3** = Lenovo Legion (deploy target).
 
 ### Wave 2: get it working on the real hardware and the Echo
-- **WI-7 Reconcile firmware with Follow-Cam + flash** [review (M1, `wi-7-firmware-followcam`); flashed + serial checklist passed on the real Uno 2026-12-02; camera-driven run pending (I-18)]
+- **WI-7 Reconcile firmware with Follow-Cam + flash** [done, merged in PR #4; flashed + serial checklist passed on the real Uno 2026-12-02; camera-driven run pending (I-18)]
   Ported from Follow-Cam `firmware/FollowCam/FollowCam.ino` (facts only, no code copied): pin D9, pan clamps **45-135** (was 10-170), home 90, pulses 544-2400 us, 115200 baud, direction not inverted. Host side matched: vision `SERVO_MIN_DEG=45` / `SERVO_MAX_DEG=135`, `ServoLink`/`TrackingConfig` defaults, `fake_uno.py`, test vectors. Look-away now goes to 45 (PAN_MIN); flip `LOOK_AWAY_PAN` if that faces the wrong way on the mount.
   Follow-Cam tracking notes for WI-9: soft deadband 0.04 of half-frame (~1.2 deg at 60 deg FOV), speed = error x 100 deg/s capped at 120, accel cap 250 deg/s^2, face smoothing EMA 0.6, 0.4 s dropout grace (keep velocity), return home after 3 s at 25 deg/s. YuNet face detection at 0.5 scale.
   Backup of the Follow-Cam flash: `~/Desktop/side-projs/oculus/firmware-backups/followcam-uno-20261202.hex` on M1 (restore: `avrdude -p atmega328p -c arduino -P <port> -b 115200 -U flash:w:<file>:i`).
@@ -162,7 +162,7 @@ Resume checklist for M2 and M3 (do in this order):
 6. Tell the next agent your light brand, fan IR remote yes/no, and phone type (B-9, B-10, B-11).
 
 ### Small fixes (good first tasks, any machine)
-- **WI-14** [review (M1, `wi-14-small-fixes`)]: fix I-1, I-5, I-6 and I-9; move `/stress/history` to the dashboard memory API (I-4).
+- **WI-14** [done, merged in PR #5]: fix I-1, I-5, I-6 and I-9; move `/stress/history` to the dashboard memory API (I-4).
 
 ## 5. Recommended next session (M2, Arduino laptop)
 Order: **WI-7** (firmware + flash) → **WI-9** (camera tuning, with real hardware attached) → **WI-6** (Friday, once D-1 is decided).
