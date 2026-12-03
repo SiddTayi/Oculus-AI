@@ -65,6 +65,8 @@ Last updated: 2026-12-02 (WI-16 merged; wave 5 planned: phone control, n8n, ligh
 | I-14 | low | Friday's chat API is text-only, so visual Alexa questions bypass Friday's persona (local brain + snapshot). | alexa-bridge / Friday-Voice |
 | I-15 | low | On M1, Friday's `get_weather` tool fails with an SSL "self-signed certificate in chain" error (corporate proxy). Not an Oculus bug; Friday answers honestly that it can't check. | Friday-Voice env |
 | I-16 | med | Camera + servo + a public tunnel are not to run on a company-managed laptop. M1 is behind a corporate network filter (B-8), so run the tunnel and camera on M2/M3 only. M1 is for writing code and tests. | policy / deploy |
+| I-17 | med | Apple Silicon Macs on macOS 27: Arduino IDE's bundled avr-gcc 7.3.0 and avrdude 8.0.0 are x86_64-only, and the macOS 27 upgrade left M1 without Rosetta, so compile/upload failed with "bad CPU type in executable". Fix: `softwareupdate --install-rosetta --agree-to-license`. Also: the standalone `arduino-cli` needs `--libraries ~/Library/Arduino15/libraries` to find `Servo.h` (the IDE adds it automatically). | M1 env / docs/SETUP.md |
+| I-18 | med | On M1 the terminal app (Ghostty) has no macOS camera permission, so OpenCV can't open any camera (`not authorized to capture video`). Grant it in System Settings > Privacy & Security > Camera (then restart the terminal), or run vision from a terminal that has it. Also see I-16 (company laptop). | M1 env |
 | I-12 | info | M1's shell prints a conda "ERROR REPORT" on every command (broken conda init in the shell rc). Harmless; fix `~/.zshrc` conda block. | M1 env only |
 
 ## 4. Work items (next waves)
@@ -73,7 +75,10 @@ Status: `todo` / `blocked` / `in-progress (who, branch)` / `review` / `done`.
 Machines: **M1** = MacBook (SiddTayi, architect/dev), **M2** = Arduino laptop (second GitHub account; webcam + servo + Uno attached), **M3** = Lenovo Legion (deploy target).
 
 ### Wave 2: get it working on the real hardware and the Echo
-- **WI-7 Reconcile firmware with Follow-Cam + flash** [todo] [M2]
+- **WI-7 Reconcile firmware with Follow-Cam + flash** [review (M1, `wi-7-firmware-followcam`); flashed + serial checklist passed on the real Uno 2026-12-02; camera-driven run pending (I-18)]
+  Ported from Follow-Cam `firmware/FollowCam/FollowCam.ino` (facts only, no code copied): pin D9, pan clamps **45-135** (was 10-170), home 90, pulses 544-2400 us, 115200 baud, direction not inverted. Host side matched: vision `SERVO_MIN_DEG=45` / `SERVO_MAX_DEG=135`, `ServoLink`/`TrackingConfig` defaults, `fake_uno.py`, test vectors. Look-away now goes to 45 (PAN_MIN); flip `LOOK_AWAY_PAN` if that faces the wrong way on the mount.
+  Follow-Cam tracking notes for WI-9: soft deadband 0.04 of half-frame (~1.2 deg at 60 deg FOV), speed = error x 100 deg/s capped at 120, accel cap 250 deg/s^2, face smoothing EMA 0.6, 0.4 s dropout grace (keep velocity), return home after 3 s at 25 deg/s. YuNet face detection at 0.5 scale.
+  Backup of the Follow-Cam flash: `~/Desktop/side-projs/oculus/firmware-backups/followcam-uno-20261202.hex` on M1 (restore: `avrdude -p atmega328p -c arduino -P <port> -b 115200 -U flash:w:<file>:i`).
   Clone `sid-tayi-rp/Follow-Cam` next to Oculus-AI (`../Follow-Cam`). Read its sketch and any host-side tracking code. Keep the Oculus protocol (spec 02), and port over the pin numbers, servo min/max/center, direction (inverted or not) and mechanical quirks into `firmware/servo_uno/config.h` (see D-2; don't copy files over). Also note anything good in Follow-Cam's tracking logic (gains, smoothing) for WI-9. Flash it, then run the hardware checklist (spec 02, SRV-38 and AC-5).
   Done when: `ServoLink` drives the real servo through `python3 scripts/dev.py --camera 0 --servo serial`, the watchdog holds position, and nod/shake/look_away work.
 - **WI-9 Real-camera tuning** [todo] [M2]

@@ -31,7 +31,7 @@ Non-goals: face detection on the Uno, closed-loop position feedback (hobby servo
 
 | Cmd | Meaning | Reply (examples) |
 |---|---|---|
-| `A<deg>` | Pan absolute target. Clamped to `[PAN_MIN, PAN_MAX]` | `OK A 97.5`, or `OK A 170.0 CLAMP` |
+| `A<deg>` | Pan absolute target. Clamped to `[PAN_MIN, PAN_MAX]` | `OK A 97.5`, or `OK A 135.0 CLAMP` |
 | `T<deg>` | Tilt absolute target (tilt builds only) | `OK T 80.0`, or `ERR NOTILT` |
 | `S<dps>` | Max speed in deg/s, range `1..MAX_SPEED` | `OK S 120` / `ERR RANGE` |
 | `C` | Centre (pan, and tilt if present). Cancels any gesture | `OK C` |
@@ -64,7 +64,7 @@ Example session:
 - SRV-15 Each axis is a pure `MotionAxis` object: `{pos, vel, target, maxSpeed, accel, min, max}`, plus `step(dt_ms)`. The main loop calls `step` every `UPDATE_MS` (default 10 ms = 100 Hz), scheduled with `millis()`. Loop time must stay <2 ms so serial is never starved.
 - SRV-16 Profile: trapezoidal velocity. Accelerate at `ACCEL_DPS2` (default 600°/s²) up to `maxSpeed` (default `DEFAULT_SPEED` 120°/s, cap `MAX_SPEED` 360°/s). Decelerate so that it stops at the target. Snap to the target when within 0.1°. A new target mid-move re-plans from the current pos/vel, with no jerk back to zero.
 - SRV-17 Output uses `writeMicroseconds()`, mapping `[0,180]°` linearly to `[SERVO_MIN_US, SERVO_MAX_US]` (default 544-2400), for roughly 0.1° resolution. The microsecond value is only written when it changes.
-- SRV-18 Clamps: `PAN_MIN=10`, `PAN_MAX=170`, `PAN_CENTER=90` (and `TILT_*`) are `constexpr` values in `config.h`. Every target, including gesture offsets, is clamped. Host config (`SERVO_MIN_DEG`/`MAX`) must match these values.
+- SRV-18 Clamps: `PAN_MIN=45`, `PAN_MAX=135`, `PAN_CENTER=90` (from the Follow-Cam rig, WI-7) (and `TILT_*`) are `constexpr` values in `config.h`. Every target, including gesture offsets, is clamped. Host config (`SERVO_MIN_DEG`/`MAX`) must match these values.
 - SRV-19 Boot: call `write()` with the centre position *before* `attach()` to minimise the power-on jump. Then print `READY`.
 
 ## 5. Gestures
@@ -91,7 +91,7 @@ class ServoStatus:
 
 class ServoLink:
     def __init__(self, port: str | None, baud: int = 115200, *, transport: Transport | None = None,
-                 min_deg: float = 10, max_deg: float = 170, heartbeat_s: float = 1.0): ...
+                 min_deg: float = 45, max_deg: float = 135, heartbeat_s: float = 1.0): ...
     def open(self, ready_timeout_s: float = 3.0) -> None   # opens, waits for READY or a P reply
     def close(self) -> None
     @property
@@ -129,7 +129,7 @@ class ServoLink:
 - SRV-35 **Python fake.** `FakeServoDevice` (in `services/vision/tests/fakes/`) implements the same protocol and motion model in Python, including READY, quiet mode, gestures, the watchdog, and injectable faults (drop line, delay, disconnect). `python -m oculus_vision.tools.fake_servo` exposes it on a pty (`os.openpty`, which works on macOS and Linux) and prints the path to use as `SERIAL_PORT`, for end-to-end runs without hardware.
 - SRV-36 **ServoLink tests.** Latest-wins coalescing (100 `set_angle` calls lead to ≤ a few writes), heartbeat cadence, reconnect after a fake disconnect, ping timeout handling, tilt capability detection, and the `CLAMP` warning.
 - SRV-37 **Build CI.** `arduino-cli compile --fqbn arduino:avr:uno firmware/servo_uno` must succeed for both `ENABLE_TILT=0` and `1`. Flash usage ≤60% and static RAM ≤50% (budget for the Uno's 2 KB SRAM).
-- SRV-38 **Hardware checklist** (manual): no audible jitter at rest; sweep 10→170 is smooth; shake and nod are visibly distinct; unplugging USB mid-move holds position; a serial monitor session matches the §3 example.
+- SRV-38 **Hardware checklist** (manual): no audible jitter at rest; sweep 45→135 is smooth; shake and nod are visibly distinct; unplugging USB mid-move holds position; a serial monitor session matches the §3 example.
 
 ## 9. Files & build
 
