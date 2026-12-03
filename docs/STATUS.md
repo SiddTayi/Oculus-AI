@@ -78,7 +78,8 @@ Machines: **M1** = MacBook (SiddTayi, architect/dev), **M2** = Arduino laptop (s
   Connect Voice Monkey and confirm nudge → bridge → Echo end to end. Tune the rule thresholds after a day of real data.
 
 ### Wave 3: Friday + presence
-- **WI-6 Friday integration** [todo, needs D-1] [M2]
+- **WI-6 Friday integration** [review: Friday-Voice PR #1 (`wi-6-oculus-tools`) + Oculus `wi-6-friday-oculus-tools`; D-1 = option B as recommended]
+  Built on M1: Friday-Voice `vp/oculus.py` (9 tools, 29 hermetic tests) + friday.json persona/tools. Live run with the real servo through simulated Alexa requests: nod, look right, stress history and privacy on/off all worked (1.1-1.7 s per turn). Left: the LiveKit-session check and `describe_scene` with a real frame (needs camera permission, I-18). The `[RECONCILE]` spec markers are still open.
   Clone `sid-tayi-rp/Friday-Voice` next to Oculus-AI (`../Friday-Voice`). Read it and resolve every `[RECONCILE]` marker in `docs/specs/03-friday.md` against the real code: LiveKit Agents version, pipeline vs realtime model, persona/instructions, how sessions start and end, noise cancellation. Commit the updated spec to Oculus-AI.
   Then, assuming option B for D-1:
   - **In Friday-Voice:** add an `oculus` tools module: `get_user_state`, `get_stress_history`, `describe_scene`, `move_camera` / `nod` / `shake`, `announce_on_echo`, `set_mode`. Config `OCULUS_VISION_URL` / `OCULUS_BRIDGE_URL`. Add tests with mocked HTTP.

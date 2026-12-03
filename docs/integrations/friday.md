@@ -28,6 +28,23 @@ only over Friday's documented HTTP API.
 - `POST /ask` (Contract 4) uses the same routing and now also returns `source` ("friday" | "brain") and `session_id`.
   It accepts an optional `session_id` to continue a Friday chat. This is additive and backwards compatible.
 
+## Friday's Oculus tools (WI-6, in Friday-Voice `vp/oculus.py`)
+
+Friday can now see and move through Oculus itself, on every channel (Alexa via the bridge, its web/phone/LiveKit voice, `/v1/chat`):
+
+| Friday tool | Oculus call | Example |
+|---|---|---|
+| `get_user_state` | vision `GET /state` (trimmed; no stress or vitals with others in view) | "how stressed do I look?" |
+| `get_stress_history` | vision `GET /stress/history?minutes=N` | "how was my stress this hour?" |
+| `describe_scene` | vision `GET /snapshot.jpg`, then bridge `POST /ask {with_image:true}` | "what am I holding?" |
+| `nod` / `shake` / `look_away` / `move_camera` | vision `POST /servo` (gestures 1 per 4 s) | "nod if you agree", "look left", "look at me" |
+| `set_mode` | vision `POST /mode` | "privacy mode", "focus mode" |
+| `announce_on_echo` | bridge `POST /announce {source:"friday"}` | "remind me on the Echo in..." |
+
+Friday config: `OCULUS_VISION_URL` (default `http://127.0.0.1:8100`), `OCULUS_BRIDGE_URL` (default `http://127.0.0.1:8200`).
+Bridge routing: questions that come with a camera frame use the bridge's own LLM when `LLM_*` is set (one fast call).
+With no local LLM key, they also go to Friday, which looks with `describe_scene`.
+
 ## Run both
 
 ```bash
@@ -59,8 +76,5 @@ run Friday with `PORT=8110` (recommended; also set Friday's `PUBLIC_BASE_URL=htt
 health (8181) don't clash with Oculus.
 
 ## Not done yet (next work items)
-- **WI-6**: an `oculus` tools module inside Friday-Voice (`get_user_state`, `describe_scene`, `nod`/`shake`,
-  `announce_on_echo`, `set_mode`) so Friday can call vision itself, including in LiveKit voice sessions.
-  Until then Friday sees only the one-line context the bridge sends.
 - **WI-12**: `POST /friday/start|stop` for long LiveKit sessions through the Echo as a Bluetooth speaker.
 - Visual questions could go to Friday once its chat API accepts images.
