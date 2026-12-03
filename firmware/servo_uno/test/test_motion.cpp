@@ -38,8 +38,11 @@ struct Sim {
   void resetRange() { lo = 1e9f; hi = -1e9f; tlo = 1e9f; thi = -1e9f; }
 };
 
+// Motion tests use a wide 10-170 axis so they exercise long moves regardless of the rig clamps in config.h.
+constexpr float WIDE_MIN = 10.0f, WIDE_MAX = 170.0f;
+
 TEST_CASE("axis: 90 -> 170 at 120 deg/s") {
-  MotionAxis a(PAN_MIN, PAN_MAX, 90);
+  MotionAxis a(WIDE_MIN, WIDE_MAX, 90);
   a.setTarget(170);
   float t = 0, maxV = 0, prev = a.pos;
   int steps = 0;
@@ -69,7 +72,7 @@ TEST_CASE("axis: targets are clamped") {
 }
 
 TEST_CASE("axis: re-target mid-move keeps velocity continuous") {
-  MotionAxis a(PAN_MIN, PAN_MAX, 90);
+  MotionAxis a(WIDE_MIN, WIDE_MAX, 90);
   a.setTarget(170);
   for (int i = 0; i < 40; ++i) a.step(UPDATE_MS);  // 0.4 s: cruising
   CHECK(a.vel > 100.0f);
@@ -107,7 +110,7 @@ TEST_CASE("axis: small moves snap, no hunting") {
 }
 
 TEST_CASE("axis: stop() brakes to rest without overshooting the stop target") {
-  MotionAxis a(PAN_MIN, PAN_MAX, 90);
+  MotionAxis a(WIDE_MIN, WIDE_MAX, 90);
   a.setTarget(170);
   for (int i = 0; i < 40; ++i) a.step(UPDATE_MS);
   a.stop();
@@ -127,13 +130,13 @@ TEST_CASE("degToMicros") {
 
 TEST_CASE("controller: A command moves pan and Q reports it") {
   Sim s;
-  s.cmd("A150");
-  s.run(300);
+  s.cmd("A125");
+  s.run(200);
   CHECK(s.c.moving());
   CHECK(s.c.panDeg() > 90.0f);
   s.run(2000);
   CHECK_FALSE(s.c.moving());
-  CHECK(s.c.panDeg() == 150.0f);
+  CHECK(s.c.panDeg() == 125.0f);
 }
 
 TEST_CASE("gesture: shake returns exactly to base, emits one DONE, ~900 ms") {
@@ -177,7 +180,7 @@ TEST_CASE("gesture: tilt nod moves tilt only and returns to base") {
 }
 
 TEST_CASE("gesture: near a limit stays inside the clamps and returns to base") {
-  const char* bases[] = {"A10", "A170"};
+  const char* bases[] = {"A45", "A135"};
   for (const char* b : bases) {
     Sim s;
     s.cmd(b);
@@ -198,12 +201,12 @@ TEST_CASE("gesture: A during a gesture updates the base instead of interrupting"
   Sim s;
   s.cmd("H");
   s.run(300);
-  Reply r = s.cmd("A140");
+  Reply r = s.cmd("A130");
   CHECK(r.kind == R_OK_A);
   CHECK(s.c.gesture() == 'H');
   s.run(2500);
   CHECK(s.doneH == 1);
-  CHECK(s.c.panDeg() == 140.0f);
+  CHECK(s.c.panDeg() == 130.0f);
 }
 
 TEST_CASE("gesture: new N/H replaces the running one with the same base; C/L/X cancel") {
@@ -237,22 +240,22 @@ TEST_CASE("gesture: speed profile is restored afterwards") {
   s.cmd("H");
   s.run(1500);
   CHECK(s.doneH == 1);
-  s.cmd("A170");
-  s.run(1000);
-  CHECK(s.c.panDeg() < 90 + 60 * 1.0f + 1.0f);  // limited by 60 deg/s again
+  s.cmd("A135");
+  s.run(500);
+  CHECK(s.c.panDeg() < 90 + 60 * 0.5f + 1.0f);  // limited by 60 deg/s again
 }
 
 TEST_CASE("watchdog: holds position (no recentre) with exactly one EV, resumes on next command") {
   Sim s;
   s.cmd("S10");     // slow, so we are still mid-move when the watchdog trips
-  s.cmd("A170");
+  s.cmd("A135");
   s.run(2990);
   CHECK(s.watchdog == 0);
   s.run(20);
   CHECK(s.watchdog == 1);
   float held = s.c.panDeg();
   CHECK(held > 90.0f);
-  CHECK(held < 170.0f);
+  CHECK(held < 135.0f);
   s.run(5000);
   CHECK(s.watchdog == 1);                 // only once
   CHECK(s.c.panDeg() >= held - 1e-3f);   // stays put, never recentres
@@ -280,7 +283,7 @@ TEST_CASE("watchdog: heartbeats keep it quiet, invalid lines do not") {
 TEST_CASE("watchdog cancels a running gesture") {
   Sim s;
   s.cmd("S10");
-  s.cmd("A170");
+  s.cmd("A135");
   s.run(2900);
   s.cmd("H");
   s.run(3200);
@@ -290,7 +293,7 @@ TEST_CASE("watchdog cancels a running gesture") {
 
 TEST_CASE("update() is non-blocking and tolerates a stalled clock") {
   Sim s;
-  s.cmd("A150");
+  s.cmd("A125");
   s.now += 100000;      // loop stalled for 100 s of simulated time (e.g. blocked serial)
   s.c.update(s.now);    // must return promptly, bounded work
   s.run(10);

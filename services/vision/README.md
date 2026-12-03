@@ -46,7 +46,7 @@ the servo is down), `POST /mode`, `GET /events` (SSE: `state` 1 Hz, `presence`, 
 | `CAMERA_HFOV_DEG` | `60` | pixel to degree conversion |
 | `SERVO` | `none` | `none` or `serial`. `serial` loads `oculus_vision.servo_link.ServoLink(SERIAL_PORT, SERIAL_BAUD)`; falls back to NullServo with a warning if missing or it fails to open |
 | `SERIAL_PORT` / `SERIAL_BAUD` | empty / `115200` | |
-| `SERVO_MIN_DEG` / `SERVO_MAX_DEG` / `SERVO_CENTER_DEG` | `10` / `170` / `90` | |
+| `SERVO_MIN_DEG` / `SERVO_MAX_DEG` / `SERVO_CENTER_DEG` | `45` / `135` / `90` | |
 | `SERVO_INVERT` | `false` | flips the tracking direction |
 | `TRACK_KP` | `0.35` | degrees of correction per degree of error, per frame |
 | `TRACK_DEADBAND_DEG` | `3` | no movement inside it |

@@ -79,12 +79,12 @@ def test_angle_reaches_device_and_is_clamped(make_link):
     link.set_angle(120.04)
     assert wait_for(lambda: uno.target == pytest.approx(120.0))
     link.set_angle(500)
-    assert link.last_angle == 170.0
-    assert wait_for(lambda: uno.target == 170.0)
+    assert link.last_angle == 135.0
+    assert wait_for(lambda: uno.target == 135.0)
     link.set_angle(-50)
-    assert wait_for(lambda: uno.target == 10.0)
+    assert wait_for(lambda: uno.target == 45.0)
     link.set_angle(float("nan"))  # ignored, never raises
-    assert link.last_angle == 10.0
+    assert link.last_angle == 45.0
 
 
 def test_query_and_status(make_link):
@@ -144,10 +144,10 @@ def test_look_away_center_stop(make_link):
     uno = FakeUno()
     link = make_link(uno)
     link.look_away()
-    assert link.last_angle == 10.0
-    assert wait_for(lambda: uno.target == 10.0)
-    link.look_away(150)
-    assert wait_for(lambda: uno.target == 150.0)
+    assert link.last_angle == 45.0
+    assert wait_for(lambda: uno.target == 45.0)
+    link.look_away(130)
+    assert wait_for(lambda: uno.target == 130.0)
     link.center()
     assert link.last_angle == 90.0
     assert wait_for(lambda: uno.target == 90.0)
@@ -165,7 +165,7 @@ def test_look_away_drops_pending_angle(make_link):
     link.look_away()
     assert wait_for(lambda: "L" in uno.received)
     time.sleep(0.4)
-    assert uno.target == 10.0  # the stale A120 must not override the look-away
+    assert uno.target == 45.0  # the stale A120 must not override the look-away
 
 
 # ----------------------------------------------------------------- heartbeat / watchdog
@@ -205,8 +205,8 @@ def test_watchdog_event_forwarded(make_link):
 def test_reconnect_after_disconnect_resends_latest_angle(make_link):
     uno = FakeUno()
     link = make_link(uno)
-    link.set_angle(140)
-    assert wait_for(lambda: uno.target == 140.0)
+    link.set_angle(130)
+    assert wait_for(lambda: uno.target == 130.0)
     resets = uno.resets
     uno.disconnect()
     assert wait_for(lambda: not link.connected)

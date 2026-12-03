@@ -152,8 +152,8 @@ class ServoLink:
         serial_factory: Callable[..., Any] | None = None,
         *,
         transport: Transport | None = None,
-        min_deg: float = 10.0,
-        max_deg: float = 170.0,
+        min_deg: float = 45.0,  # = firmware PAN_MIN / PAN_MAX (firmware/servo_uno/config.h)
+        max_deg: float = 135.0,
         center_deg: float = 90.0,
         tilt_min_deg: float = 60.0,
         tilt_max_deg: float = 120.0,

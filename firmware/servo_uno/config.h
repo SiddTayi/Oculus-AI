@@ -17,8 +17,11 @@ constexpr uint8_t PAN_PIN = 9;
 constexpr uint8_t TILT_PIN = 10;
 
 // Clamps (degrees). Every target, including gesture offsets, is clamped to these.
-constexpr float PAN_MIN = 10.0f;
-constexpr float PAN_MAX = 170.0f;
+// Pan range 45-135 and pin 9 come from the working Follow-Cam rig (Follow-Cam firmware/FollowCam/FollowCam.ino:
+// SERVO_PIN=9, MIN_PAN_ANGLE=45, MAX_PAN_ANGLE=135, HOME_ANGLE=90, pulses 544-2400 us). Keep the mount's cable slack in mind
+// before widening them.
+constexpr float PAN_MIN = 45.0f;
+constexpr float PAN_MAX = 135.0f;
 constexpr float PAN_CENTER = 90.0f;
 constexpr float TILT_MIN = 60.0f;
 constexpr float TILT_MAX = 120.0f;
