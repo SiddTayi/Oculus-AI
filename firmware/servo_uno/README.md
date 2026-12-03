@@ -22,7 +22,7 @@ runs nod/shake/look-away gestures on the device, and holds position if the host 
 
 ## Configuration (`config.h`)
 
-Pins (`PAN_PIN=9`, `TILT_PIN=10`), clamps (`PAN_MIN=10`, `PAN_MAX=170`, `PAN_CENTER=90`, and `TILT_*`), speeds, the watchdog (`WATCHDOG_MS=3000`),
+Pins (`PAN_PIN=9`, `TILT_PIN=10`), clamps (`PAN_MIN=45`, `PAN_MAX=135`, `PAN_CENTER=90`, taken from the Follow-Cam rig, and `TILT_*`), speeds, the watchdog (`WATCHDOG_MS=3000`),
 and the pulse range (`SERVO_MIN_US=544`, `SERVO_MAX_US=2400`). The vision `.env` `SERVO_MIN_DEG`/`SERVO_MAX_DEG` must match the pan clamps.
 Compile-time flags: `ENABLE_TILT` (default 0), `DETACH_ON_WATCHDOG` (default 0: hold torque after the watchdog trips).
 If the look-away direction is wrong for your mounting, set `LOOK_AWAY_PAN = PAN_MAX`.
@@ -61,7 +61,7 @@ Numbers are decimal with an optional sign and at most 1 decimal place (`A97.5`);
 
 | Cmd | Meaning | Reply |
 |---|---|---|
-| `A<deg>` | Pan target, clamped to `[PAN_MIN, PAN_MAX]` | `OK A 97.5` or `OK A 170.0 CLAMP` |
+| `A<deg>` | Pan target, clamped to `[PAN_MIN, PAN_MAX]` | `OK A 97.5` or `OK A 135.0 CLAMP` |
 | `T<deg>` | Tilt target (tilt builds) | `OK T 80.0` or `ERR NOTILT` |
 | `S<dps>` | Max speed, `1..360` deg/s | `OK S 120` or `ERR RANGE` |
 | `C` | Centre; cancels any gesture | `OK C` |
@@ -102,7 +102,7 @@ You already have a working face-follower. Share it and we will record, then carr
 
 ## Hardware checklist
 
-No audible jitter at rest; a 10 to 170 sweep is smooth; shake and nod look distinct; unplugging USB mid-move holds position;
+No audible jitter at rest; a 45 to 135 sweep is smooth; shake and nod look distinct; unplugging USB mid-move holds position;
 a serial-monitor session (115200, newline) matches the example above.
 
 ## Measured build size

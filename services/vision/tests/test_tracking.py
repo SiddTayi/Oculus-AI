@@ -47,7 +47,7 @@ def test_step_is_rate_limited_and_converges(clock):
         c.update(500, W)  # face never re-centres (open loop): angle keeps rising but is monotonic
     s = sets(servo)
     assert s == sorted(s)
-    assert max(s) <= 170
+    assert max(s) <= 135  # TrackingConfig.max_angle (Follow-Cam rig clamp)
 
 
 def test_min_delta_thresholds_set_target(clock):
@@ -130,8 +130,8 @@ def test_center_with_angle_and_goto_requires_angle(clock):
 
 def test_look_away_and_gesture_return(clock):
     servo, c = make(clock)
-    c.command("look_away", 150)
-    assert c.mode == TrackMode.LOOK_AWAY and servo.calls[-1] == ("look_away", 150)
+    c.command("look_away", 130)
+    assert c.mode == TrackMode.LOOK_AWAY and servo.calls[-1] == ("look_away", 130)
     c.command("track")
     c.command("nod")
     assert c.mode == TrackMode.GESTURE and ("nod", None) in servo.calls

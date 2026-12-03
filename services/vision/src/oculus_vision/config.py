@@ -28,8 +28,8 @@ class Settings(BaseSettings):
     servo: Literal["none", "serial"] = "none"
     serial_port: str = ""
     serial_baud: int = 115200
-    servo_min_deg: float = 10.0
-    servo_max_deg: float = 170.0
+    servo_min_deg: float = 45.0  # = firmware PAN_MIN (Follow-Cam rig)
+    servo_max_deg: float = 135.0  # = firmware PAN_MAX
     servo_center_deg: float = 90.0
     servo_invert: bool = False
 

@@ -39,25 +39,25 @@
   {
    "name": "pan clamp high",
    "line": "A175",
-   "reply": "^OK A 170\\.0 CLAMP$",
+   "reply": "^OK A 135\\.0 CLAMP$",
    "effect": {
-    "target": 170.0
+    "target": 135.0
    }
   },
   {
    "name": "pan clamp negative",
    "line": "A-5",
-   "reply": "^OK A 10\\.0 CLAMP$",
+   "reply": "^OK A 45\\.0 CLAMP$",
    "effect": {
-    "target": 10.0
+    "target": 45.0
    }
   },
   {
    "name": "pan exact limit not clamp",
-   "line": "A170",
-   "reply": "^OK A 170\\.0$",
+   "line": "A135",
+   "reply": "^OK A 135\\.0$",
    "effect": {
-    "target": 170.0
+    "target": 135.0
    }
   },
   {
@@ -215,7 +215,7 @@
    "line": "C",
    "reply": "^OK C$",
    "setup": [
-    "A150"
+    "A120"
    ],
    "effect": {
     "target": 90.0
@@ -226,7 +226,7 @@
    "line": "C",
    "reply": "^OK C$",
    "setup": [
-    "A150",
+    "A120",
     "H"
    ],
    "effect": {
@@ -239,7 +239,7 @@
    "line": "C",
    "reply": "^OK C$",
    "setup": [
-    "A150",
+    "A120",
     "T70"
    ],
    "tilt": true,
@@ -281,38 +281,38 @@
   {
    "name": "look away default",
    "line": "L",
-   "reply": "^OK L 10\\.0$",
-   "effect": {
-    "target": 10.0
-   }
-  },
-  {
-   "name": "look away deg",
-   "line": "L45",
    "reply": "^OK L 45\\.0$",
    "effect": {
     "target": 45.0
    }
   },
   {
+   "name": "look away deg",
+   "line": "L60",
+   "reply": "^OK L 60\\.0$",
+   "effect": {
+    "target": 60.0
+   }
+  },
+  {
    "name": "look away cancels gesture",
    "line": "L",
-   "reply": "^OK L 10\\.0$",
+   "reply": "^OK L 45\\.0$",
    "setup": [
     "H"
    ],
    "effect": {
-    "target": 10.0,
+    "target": 45.0,
     "gesture": "-"
    }
   },
   {
    "name": "look away tilt",
    "line": "L",
-   "reply": "^OK L 10\\.0$",
+   "reply": "^OK L 45\\.0$",
    "tilt": true,
    "effect": {
-    "target": 10.0,
+    "target": 45.0,
     "tilt_target": 70.0
    }
   },
@@ -321,7 +321,7 @@
    "line": "X",
    "reply": "^OK X 90\\.0$",
    "setup": [
-    "A150"
+    "A120"
    ],
    "effect": {
     "target": 90.0
@@ -346,9 +346,9 @@
   {
    "name": "query moving",
    "line": "Q",
-   "reply": "^OK Q pan=90\\.0 target=150\\.0 tilt=- speed=120 moving=1 gesture=-$",
+   "reply": "^OK Q pan=90\\.0 target=120\\.0 tilt=- speed=120 moving=1 gesture=-$",
    "setup": [
-    "A150"
+    "A120"
    ]
   },
   {
@@ -431,7 +431,7 @@
    "line": "A60",
    "reply": "^OK A 60\\.0$",
    "setup": [
-    "A150"
+    "A120"
    ],
    "effect": {
     "target": 60.0
