@@ -75,7 +75,12 @@ def build_components(settings: Settings) -> Components:
             mode=lambda: "privacy" if pipeline.paused else pipeline.mode,
             cfg=VitalsConfig(baseline_minutes=settings.stress_baseline_minutes),
         )
-    return Components(source, servo, pipeline)
+    fetch = None
+    if settings.dashboard_url:
+        from .vitals.backfill import http_fetcher
+
+        fetch = http_fetcher(settings.dashboard_url)
+    return Components(source, servo, pipeline, history_fetch=fetch)
 
 
 def _preview(comps: Components) -> None:

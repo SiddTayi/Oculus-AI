@@ -52,6 +52,7 @@ the servo is down), `POST /mode`, `GET /events` (SSE: `state` 1 Hz, `presence`, 
 | `TRACK_DEADBAND_DEG` | `3` | no movement inside it |
 | `TRACK_MAX_DEG_PER_S` | `90` | rate limit |
 | `SERIAL_MIN_DELTA_DEG` | `1.0` | min change before `set_target` |
+| `DASHBOARD_URL` | empty | dashboard memory API used to backfill `GET /stress/history` after a restart; empty or down = in-memory only (`dev.py` sets it) |
 | `RECENTER_AFTER_S` | `20` | face lost this long: recenter once. `0` disables |
 | `MAX_FACES` | `3` | |
 | `MODEL_PATH` | `models/face_landmarker.task` | |

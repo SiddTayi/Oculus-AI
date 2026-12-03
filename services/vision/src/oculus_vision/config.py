@@ -51,6 +51,9 @@ class Settings(BaseSettings):
     vitals: Literal["on", "off"] = "on"
     stress_baseline_minutes: float = 10.0
 
+    # Dashboard memory DB, used to backfill GET /stress/history after a restart (I-4). Empty = in-memory only.
+    dashboard_url: str = ""
+
     # Privacy / debug
     snapshot_enabled: bool = True
     save_frames: bool = False
