@@ -81,9 +81,9 @@ class RealVitalsHook:
 
     # -- public
     def calibrate(self) -> None:
-        """Restart the stress baseline (POST /calibrate)."""
-        self.stress_model = StressModel(self.cfg.baseline_minutes)
-        self._stress = Stress(calibrated=self.stress_model._calibrated)
+        """Restart the stress baseline (POST /calibrate). Keeps the model (score, elevated run); see I-5."""
+        self.stress_model.reset_baseline()
+        self._stress = self._stress.model_copy(update={"calibrated": self.stress_model.calibrated})
 
     def __call__(self, t: float, frame: np.ndarray, face: DetectedFace | None) -> VitalsResult:
         if face is None:

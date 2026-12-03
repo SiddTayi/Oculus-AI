@@ -6,9 +6,10 @@ import json
 import logging
 import queue
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from datetime import date
 
 import cv2
 from fastapi import FastAPI, HTTPException, Query, Request, Response
@@ -19,6 +20,7 @@ from .config import Settings
 from .models import ModeIn, ServoCommand, UserState
 from .pipeline import Pipeline
 from .servo import Servo
+from .vitals.backfill import backfill
 
 log = logging.getLogger(__name__)
 MAX_EDGE = 1024
@@ -29,6 +31,7 @@ class Components:
     source: FrameSource
     servo: Servo
     pipeline: Pipeline
+    history_fetch: Callable[[date], dict | None] | None = None  # dashboard backfill for /stress/history (I-4)
 
     def start(self) -> None:
         self.source.start()
@@ -135,7 +138,10 @@ def create_app(settings: Settings, comps: Components) -> FastAPI:
     @app.get("/stress/history")
     def stress_history(minutes: int = Query(60, ge=1, le=240)) -> dict:
         hist = getattr(pipe.vitals_hook, "history", None)
-        return {"points": hist.points(minutes) if hist is not None else []}
+        points = hist.points(minutes) if hist is not None else []
+        if comps.history_fetch is not None:
+            points = backfill(points, minutes, comps.history_fetch)
+        return {"points": points}
 
     @app.get("/events")
     async def events(request: Request) -> StreamingResponse:

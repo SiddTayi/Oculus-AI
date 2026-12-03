@@ -1,6 +1,8 @@
 """Presence + session tracking (pure, clock-injected).
 
-present: faces seen now, or seen within `absent_grace_s`. Face count is debounced (must hold `count_hold_s`).
+present: faces seen now, or seen within `absent_grace_s`. Face count is debounced (must hold `count_hold_s`), and
+`faces` is never 0 while `present` is true (it reports at least 1, so /state can't say present=true, faces=0 right
+after a face appears or during the absence grace). `person_entered` still fires only on a debounced count increase.
 Session: present_minutes accumulates present time; an absence >= session_gap_s starts a new session.
 minutes_since_break: time since the last break ended; a break is an absence >= break_s. Returns 0 while
 the current absence already is a break, and 0 before anybody has been seen.
@@ -24,7 +26,7 @@ class PresenceTracker:
         self.clock = clock
         self.grace, self.break_s, self.gap_s, self.hold_s = absent_grace_s, break_s, session_gap_s, count_hold_s
         self.present = False
-        self.faces = 0
+        self._faces = 0  # debounced count
         self._cand = 0
         self._cand_since = clock()
         self._last_seen: float | None = None
@@ -40,10 +42,10 @@ class PresenceTracker:
 
         if n_faces != self._cand:
             self._cand, self._cand_since = n_faces, now
-        if self._cand != self.faces and now - self._cand_since >= self.hold_s:
-            if self._cand > self.faces:
+        if self._cand != self._faces and now - self._cand_since >= self.hold_s:
+            if self._cand > self._faces:
                 events.append(("person_entered", {"faces": self._cand}))
-            self.faces = self._cand
+            self._faces = self._cand
 
         if n_faces > 0:
             absent_for = None if self._last_seen is None else now - self._last_seen
@@ -60,6 +62,11 @@ class PresenceTracker:
             self.present = False
             events.append(("presence", {"present": False}))
         return events
+
+    @property
+    def faces(self) -> int:
+        """Debounced face count, but at least 1 while present (consistent with `present`)."""
+        return max(self._faces, 1) if self.present else self._faces
 
     @property
     def present_minutes(self) -> float:

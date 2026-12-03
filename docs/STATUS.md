@@ -50,15 +50,15 @@ Last updated: 2026-12-02 (WI-16 merged; wave 5 planned: phone control, n8n, ligh
 
 | ID | Sev | Issue | Where |
 |---|---|---|---|
-| I-1 | low | Right after a face appears, `/state` can show `present=true, faces=0`, because the face count is debounced (0.5 s hold) and presence isn't. Cosmetic. | vision/presence.py |
+| ~~I-1~~ | fixed (WI-14) | Right after a face appears, `/state` can show `present=true, faces=0`, because the face count is debounced (0.5 s hold) and presence isn't. Cosmetic. | vision/presence.py |
 | I-2 | med | rPPG skin ROI landmark indices were never checked against a real face. Check them first in WI-9. | vision/vitals/roi.py |
 | I-3 | med | Yaw is estimated from the nose position between landmarks 234 and 454, and the pitch part of head_motion is approximated from face-centre height. Rough; tune on a real face. | vision/vitals_hook.py |
-| I-4 | low | `/stress/history` is in memory only and lost on restart. Should read from the dashboard memory DB. | vision |
-| I-5 | low | `/calibrate` replaces the StressModel object (there's no reset method), so samples are lost. | vision/vitals |
-| I-6 | low | `ServoLink.nod()/shake()` return a duration (float), but the `Servo` Protocol says `None`. Harmless; align the Protocol. | vision/servo.py |
+| ~~I-4~~ | fixed (WI-14): backfilled from the dashboard memory API (`DASHBOARD_URL`) | `/stress/history` is in memory only and lost on restart. Should read from the dashboard memory DB. | vision |
+| ~~I-5~~ | fixed (WI-14): `StressModel.reset_baseline()` | `/calibrate` replaces the StressModel object (there's no reset method), so samples are lost. | vision/vitals |
+| ~~I-6~~ | fixed (WI-14): Protocol now `float \| None` (contract note in PR) | `ServoLink.nod()/shake()` return a duration (float), but the `Servo` Protocol says `None`. Harmless; align the Protocol. | vision/servo.py |
 | I-7 | low | `dev.py --tunnel` is untested (the agent shell didn't see cloudflared on PATH; it's installed via Homebrew on M1). | scripts/dev.py |
 | I-8 | med | trycloudflare URLs change on every run, so the Alexa console endpoint must be re-pasted. Fix: a named Cloudflare tunnel on your own domain (WI-13). | deploy |
-| I-9 | low | Starlette TestClient deprecation warning (httpx); suggests httpx2. | all services' tests |
+| ~~I-9~~ | fixed (WI-14): `httpx2` dev dependency | Starlette TestClient deprecation warning (httpx); suggests httpx2. | all services' tests |
 | I-10 | med | The catch-all Alexa intent depends on Amazon's speech recognition; long or odd sentences can be misheard. Check Alexa app > Activity > Voice History. | alexa-bridge |
 | I-11 | low | The vision mock source's face sweeps the frame open-loop, so in mock mode the servo angle drifts to a limit. Documented. | vision/capture.py |
 | I-13 | med | Friday's control plane defaults to port 8100, the same as Oculus vision. Run Friday with `PORT=8110` (docs/integrations/friday.md). | deploy / Friday-Voice |
@@ -161,7 +161,7 @@ Resume checklist for M2 and M3 (do in this order):
 6. Tell the next agent your light brand, fan IR remote yes/no, and phone type (B-9, B-10, B-11).
 
 ### Small fixes (good first tasks, any machine)
-- **WI-14**: fix I-1, I-5, I-6 and I-9; move `/stress/history` to the dashboard memory API (I-4).
+- **WI-14** [review (M1, `wi-14-small-fixes`)]: fix I-1, I-5, I-6 and I-9; move `/stress/history` to the dashboard memory API (I-4).
 
 ## 5. Recommended next session (M2, Arduino laptop)
 Order: **WI-7** (firmware + flash) → **WI-9** (camera tuning, with real hardware attached) → **WI-6** (Friday, once D-1 is decided).
