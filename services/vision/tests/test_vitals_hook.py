@@ -168,7 +168,9 @@ def test_calibrate_and_history_endpoints(clock):
     assert c.get("/stress/history?minutes=0").status_code == 422
     assert c.get("/state").json()["stress"]["calibrated"] is False
     hook.stress_model._calibrated = True
+    model = hook.stress_model
     assert c.post("/calibrate").status_code == 204
+    assert hook.stress_model is model  # reset in place (I-5), not replaced
     assert hook.stress_model._calibrated is False
     clock.advance(1 / FPS)
     src.push(clock(), frame_at(clock()))
